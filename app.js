@@ -25,15 +25,44 @@
   S.comunas.forEach(function (c) {
     var o = document.createElement("option"); o.value = c; $("#comunas").appendChild(o);
   });
-  S.cargos.filter(function (c) { return c !== "Otro"; }).forEach(function (c) {
-    var li = document.createElement("li"); li.textContent = c; $("#cargos-lista").appendChild(li);
+  // Fichas de cargos (portada) y fichas colgadas en el tablero.
+  var cargosReales = S.cargos.filter(function (c) { return c !== "Otro"; });
+  cargosReales.forEach(function (c) {
+    var li = document.createElement("li");
+    var a = document.createElement("a");
+    a.href = "#pega"; a.dataset.cargo = c;
+    var b = document.createElement("b"); b.textContent = c;
+    var sp = document.createElement("span"); sp.textContent = (S.detalleCargos || {})[c] || "";
+    var em = document.createElement("em"); em.textContent = "Postular →";
+    a.appendChild(b); a.appendChild(sp); a.appendChild(em); li.appendChild(a);
+    $("#etiquetas").appendChild(li);
+  });
+  var colgadas = [
+    { c: "Chofer", n: "Licencia B o A4", x: 4, y: 60, d: "0s" },
+    { c: "Cajero", n: "Boletas y facturas", x: 37, y: 41, d: "-.7s", extra: true },
+    { c: "Bodeguero", n: "Recepción y despacho", x: 63, y: 61, d: "-2.1s" },
+    { c: "Vendedor de mesón", n: "Conoce el producto", x: 27, y: 79, d: "-1.3s" },
+  ];
+  colgadas.forEach(function (f) {
+    var li = document.createElement("li");
+    li.style.left = f.x + "%"; li.style.top = f.y + "%"; li.style.animationDelay = f.d;
+    if (f.extra) li.className = "extra";
+    li.textContent = f.c;
+    var sm = document.createElement("small"); sm.textContent = f.n; li.appendChild(sm);
+    $("#fichas-colgadas").appendChild(li);
+  });
+  $$("#etiquetas a").forEach(function (a) {
+    a.addEventListener("click", function () {
+      var sel = $("#p-cargo"); sel.value = a.dataset.cargo; sel.dispatchEvent(new Event("change"));
+    });
   });
 
   // ---------- Tema claro / oscuro ----------
   var raiz = document.documentElement;
   var mq = window.matchMedia("(prefers-color-scheme: dark)");
   function temaActual() {
-    return raiz.dataset.theme || (mq.matches ? "oscuro" : "claro");
+    var t = raiz.dataset.theme; if (t === "dark") return "oscuro"; if (t === "light") return "claro";
+    return t || (mq.matches ? "oscuro" : "claro");
   }
   function pintarTema() {
     var t = temaActual();
@@ -57,17 +86,28 @@
     if (!vistas[v]) v = "inicio";
     if (v === "gracias" && !$("#gracias-texto").textContent) v = "inicio";
     $$(".vista").forEach(function (s) { s.hidden = s.dataset.vista !== v; });
-    window.scrollTo(0, 0);
+    window.scrollTo({ top: 0, behavior: "instant" });
     var h = $("#v-" + v + " h1");
     if (h && v !== "inicio") { h.setAttribute("tabindex", "-1"); h.focus({ preventScroll: true }); }
   }
   window.addEventListener("hashchange", mostrar);
   mostrar();
 
+  // Menú: vuelve a la portada y baja a la sección.
+  $$("[data-ir]").forEach(function (a) {
+    a.addEventListener("click", function (e) {
+      e.preventDefault();
+      var destino = document.getElementById(a.dataset.ir);
+      if (location.hash && location.hash !== "#inicio") { location.hash = "#inicio"; }
+      setTimeout(function () { destino.scrollIntoView({ behavior: "smooth", block: "start" }); }, 30);
+    });
+  });
+
   // ---------- WhatsApp ----------
   var wa = $("#btn-wa");
   if (S.whatsapp) {
     wa.href = "https://wa.me/" + S.whatsapp + "?text=" + encodeURIComponent(S.mensajeWhatsappPostulante);
+    $("#pie-wa").href = "https://wa.me/" + S.whatsapp; $("#pie-wa").hidden = false;
   } else {
     wa.setAttribute("aria-disabled", "true");
     wa.removeAttribute("href");

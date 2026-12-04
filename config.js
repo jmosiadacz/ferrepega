@@ -27,14 +27,26 @@ window.SITIO = {
     "Ayudante de contabilidad",
     "Otro",
   ],
+  // Lo que busca una ferretería en cada cargo (fichas de la portada).
+  detalleCargos: {
+    "Chofer": "Despacho a obra y a domicilio en camión 3/4 o camioneta. Licencia B o A4 al día.",
+    "Vendedor de mesón": "Atiende público, conoce el producto y cotiza rápido aunque haya fila.",
+    "Vendedor industrial": "Visita obras y empresas, cuida su cartera y cierra pedidos grandes.",
+    "Bodeguero": "Recibe, ordena y prepara despachos. Si maneja grúa horquilla (licencia D), mejor.",
+    "Cajero": "Boletas, facturas y cuadratura de caja al cierre.",
+    "Junior": "Apoyo en tienda, reparto menor y trámites.",
+    "Administrativo": "Facturación, compras, guías de despacho y apoyo a la gerencia.",
+    "Ayudante de contabilidad": "Conciliaciones, remuneraciones y apoyo al contador.",
+  },
+
   // Cargo que activa las preguntas de licencia.
   cargoConLicencia: "Chofer",
   clasesLicencia: ["B", "A1", "A2", "A3", "A4", "A5", "C", "D", "Otra"],
 
   textos: {
-    heroTitulo: "Pega en ferreterías, sin vueltas",
+    heroTitulo: "La pega está en la ferretería",
     heroBajada:
-      "Conectamos a choferes, vendedores, bodegueros y administrativos con ferreterías que necesitan gente.",
+      "Conectamos a choferes, vendedores, bodegueros y administrativos con ferreterías que necesitan gente. Postular es gratis y se hace desde el celular.",
     botonPega: "Busco pega",
     botonPersonal: "Busco personal",
     pegaTitulo: "Postula en dos minutos",

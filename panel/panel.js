@@ -1,0 +1,427 @@
+// Panel privado de Ferrepega: entra con un enlace por correo (Supabase Auth)
+// y lee o edita postulaciones y solicitudes. Los permisos los pone la base:
+// solo los correos de public.administradores ven y editan algo.
+(function () {
+  "use strict";
+  var S = window.SITIO;
+  var $ = function (s, r) { return (r || document).querySelector(s); };
+  var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
+  var CLAVE_SESION = "fp-panel-sesion";
+
+  // ---------- Tema claro / oscuro (igual que el sitio) ----------
+  var raiz = document.documentElement;
+  var mq = window.matchMedia("(prefers-color-scheme: dark)");
+  function temaActual() {
+    var t = raiz.dataset.theme; if (t === "dark") return "oscuro"; if (t === "light") return "claro";
+    return t || (mq.matches ? "oscuro" : "claro");
+  }
+  function pintarTema() {
+    var t = temaActual();
+    raiz.classList.toggle("es-oscuro", t === "oscuro");
+    $("#tema-texto").textContent = t === "oscuro" ? "Claro" : "Oscuro";
+    $("#btn-tema").setAttribute("aria-label", t === "oscuro" ? "Cambiar a tema claro" : "Cambiar a tema oscuro");
+  }
+  $("#btn-tema").addEventListener("click", function () {
+    var nuevo = temaActual() === "oscuro" ? "claro" : "oscuro";
+    raiz.dataset.theme = nuevo;
+    try { localStorage.setItem("tema", nuevo); } catch (e) {}
+    pintarTema();
+  });
+  if (mq.addEventListener) mq.addEventListener("change", pintarTema);
+  pintarTema();
+
+  // ---------- Vistas y avisos ----------
+  function ver(id) {
+    ["#v-cargando", "#v-entrar", "#v-sinpermiso", "#v-panel"].forEach(function (v) { $(v).hidden = v !== id; });
+  }
+  var tToast;
+  function toast(texto, error) {
+    var t = $("#toast");
+    t.textContent = texto; t.classList.toggle("es-error", !!error); t.hidden = false;
+    clearTimeout(tToast); tToast = setTimeout(function () { t.hidden = true; }, error ? 6000 : 2500);
+  }
+
+  // ---------- Sesión ----------
+  var sesion = null;
+  function leerSesion() { try { return JSON.parse(localStorage.getItem(CLAVE_SESION)); } catch (e) { return null; } }
+  function guardarSesion(s) {
+    sesion = s;
+    try { if (s) localStorage.setItem(CLAVE_SESION, JSON.stringify(s)); else localStorage.removeItem(CLAVE_SESION); } catch (e) {}
+  }
+  function desdeRespuesta(d) {
+    return {
+      access_token: d.access_token, refresh_token: d.refresh_token,
+      expira: Date.now() + (Number(d.expires_in) || 3600) * 1000,
+      email: d.user && d.user.email,
+    };
+  }
+  function correoDelToken(tok) {
+    try {
+      var p = tok.split(".")[1].replace(/-/g, "+").replace(/_/g, "/");
+      return JSON.parse(decodeURIComponent(escape(atob(p)))).email || "";
+    } catch (e) { return ""; }
+  }
+
+  // Al volver desde el enlace del correo, Supabase deja los datos en el #fragmento.
+  function leerRetorno() {
+    if (!location.hash || location.hash.length < 2) return null;
+    var p = new URLSearchParams(location.hash.slice(1));
+    if (!p.get("access_token") && !p.get("error")) return null;
+    history.replaceState(null, "", location.pathname + location.search);
+    if (p.get("error")) return { error: p.get("error_description") || p.get("error") };
+    return {
+      access_token: p.get("access_token"), refresh_token: p.get("refresh_token"),
+      expira: Date.now() + (Number(p.get("expires_in")) || 3600) * 1000,
+      email: correoDelToken(p.get("access_token")),
+    };
+  }
+
+  function auth(ruta, cuerpo) {
+    return fetch(S.supabaseUrl + "/auth/v1/" + ruta, {
+      method: "POST",
+      headers: { apikey: S.supabaseAnonKey, "Content-Type": "application/json" },
+      body: JSON.stringify(cuerpo || {}),
+    });
+  }
+  function renovar() {
+    if (!sesion || !sesion.refresh_token) return Promise.reject(new Error("sin sesión"));
+    return auth("token?grant_type=refresh_token", { refresh_token: sesion.refresh_token })
+      .then(function (r) { if (!r.ok) throw new Error("renovar " + r.status); return r.json(); })
+      .then(function (d) { guardarSesion(desdeRespuesta(d)); });
+  }
+  function tokenVigente() {
+    if (!sesion) return Promise.reject(new Error("sin sesión"));
+    if (Date.now() < sesion.expira - 60000) return Promise.resolve(sesion.access_token);
+    return renovar().then(function () { return sesion.access_token; });
+  }
+
+  // Llamada a la base con la sesión del administrador.
+  function api(ruta, opciones) {
+    opciones = opciones || {};
+    return tokenVigente().then(function (tok) {
+      var h = { apikey: S.supabaseAnonKey, Authorization: "Bearer " + tok };
+      if (opciones.body) h["Content-Type"] = "application/json";
+      if (opciones.prefer) h.Prefer = opciones.prefer;
+      return fetch(S.supabaseUrl + ruta, { method: opciones.method || "GET", headers: h, body: opciones.body ? JSON.stringify(opciones.body) : undefined });
+    }).then(function (r) {
+      if (r.status === 401) { salir(true); throw new Error("La sesión venció. Entra de nuevo."); }
+      if (!r.ok) return r.text().then(function (t) { throw new Error(r.status + " " + t); });
+      return r.status === 204 ? null : r.json();
+    });
+  }
+
+  function salir(silencioso) {
+    if (sesion && !silencioso) {
+      tokenVigente().then(function (tok) {
+        fetch(S.supabaseUrl + "/auth/v1/logout", { method: "POST", headers: { apikey: S.supabaseAnonKey, Authorization: "Bearer " + tok } });
+      }).catch(function () {});
+    }
+    guardarSesion(null);
+    datos = { post: [], sol: [] };
+    $("#post-lista").textContent = ""; $("#sol-lista").textContent = "";
+    ver("#v-entrar");
+  }
+  $$("[data-salir]").forEach(function (b) { b.addEventListener("click", function () { salir(false); }); });
+
+  // ---------- Entrar ----------
+  $("#f-entrar").addEventListener("submit", function (ev) {
+    ev.preventDefault();
+    var correo = $("#e-correo").value.trim().toLowerCase();
+    var msg = $("#entrar-msg");
+    msg.classList.remove("es-error");
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(correo)) { msg.classList.add("es-error"); msg.textContent = "Escribe un correo válido."; return; }
+    var b = $("#f-entrar button"); b.disabled = true; msg.textContent = "Enviando…";
+    try { localStorage.setItem("fp-panel-correo", correo); } catch (e) {}
+    var vuelta = location.origin + location.pathname;
+    auth("otp?redirect_to=" + encodeURIComponent(vuelta), { email: correo, create_user: false })
+      .then(function (r) {
+        if (r.ok) { msg.textContent = "Listo. Revisa tu correo y abre el enlace desde este mismo equipo. Puede tardar un minuto."; return; }
+        return r.json().catch(function () { return {}; }).then(function (d) {
+          msg.classList.add("es-error");
+          if (r.status === 429) msg.textContent = "Pediste varios enlaces seguidos. Espera unos minutos y vuelve a intentar.";
+          else if (r.status === 422 || r.status === 400) msg.textContent = "Ese correo no tiene acceso al panel.";
+          else msg.textContent = "No pudimos enviar el enlace (" + (d.msg || d.error_description || r.status) + ").";
+        });
+      })
+      .catch(function () { msg.classList.add("es-error"); msg.textContent = "Sin conexión. Inténtalo de nuevo."; })
+      .then(function () { b.disabled = false; });
+  });
+
+  // ---------- Datos ----------
+  var ESTADOS_POST = [
+    ["nuevo", "Nuevo"], ["contactado", "Contactado"], ["presentado", "Enviado a ferretería"],
+    ["contratado", "Contratado"], ["descartado", "Descartado"],
+  ];
+  var ESTADOS_SOL = [
+    ["nueva", "Nueva"], ["contactada", "Contactada"], ["con_candidatos", "Con candidatos"],
+    ["cerrada", "Cerrada"], ["descartada", "Descartada"],
+  ];
+  var datos = { post: [], sol: [] };
+  var filtro = { post: { estado: "", cargo: "", comuna: "", texto: "" }, sol: { estado: "" } };
+
+  function cargar() {
+    return Promise.all([
+      api("/rest/v1/postulantes?select=*&order=creado.desc&limit=2000"),
+      api("/rest/v1/solicitudes_ferreterias?select=*&order=creado.desc&limit=1000"),
+    ]).then(function (r) {
+      datos.post = r[0] || []; datos.sol = r[1] || [];
+      llenarFiltros(); pintar();
+    });
+  }
+  $("#btn-recargar").addEventListener("click", function () {
+    cargar().then(function () { toast("Actualizado"); }).catch(function (e) { toast(e.message, true); });
+  });
+
+  // ---------- Utilidades de formato ----------
+  function fecha(iso) {
+    var d = new Date(iso);
+    return d.toLocaleDateString("es-CL", { day: "numeric", month: "short" }) + " " +
+      d.toLocaleTimeString("es-CL", { hour: "2-digit", minute: "2-digit" });
+  }
+  function telVisible(t) { var n = String(t || "").replace(/^\+56/, ""); return "+56 " + n.slice(0, 1) + " " + n.slice(1, 5) + " " + n.slice(5); }
+  function waLink(tel, texto) { return "https://wa.me/" + String(tel).replace(/\D/g, "") + "?text=" + encodeURIComponent(texto); }
+  function pesos(n) { return n == null ? "" : "$" + Number(n).toLocaleString("es-CL"); }
+  function el(tag, props, hijos) {
+    var e = document.createElement(tag);
+    if (props) Object.keys(props).forEach(function (k) {
+      if (k === "texto") e.textContent = props[k];
+      else if (k === "clase") e.className = props[k];
+      else if (k.indexOf("on") === 0) e.addEventListener(k.slice(2), props[k]);
+      else if (props[k] != null) e.setAttribute(k, props[k]);
+    });
+    (hijos || []).forEach(function (h) { if (h) e.appendChild(typeof h === "string" ? document.createTextNode(h) : h); });
+    return e;
+  }
+  function normal(s) { return String(s || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, ""); }
+
+  // ---------- Filtros ----------
+  function llenarSelect(sel, valores, todos) {
+    var actual = sel.value;
+    sel.textContent = "";
+    sel.appendChild(el("option", { value: "", texto: todos }));
+    valores.forEach(function (v) { sel.appendChild(el("option", { value: v, texto: v })); });
+    sel.value = valores.indexOf(actual) >= 0 ? actual : "";
+  }
+  function unicos(lista, campo) {
+    var m = {}; lista.forEach(function (x) { if (x[campo]) m[x[campo]] = 1; });
+    return Object.keys(m).sort(function (a, b) { return a.localeCompare(b, "es"); });
+  }
+  function llenarFiltros() {
+    var cargos = unicos(datos.post, "cargo");
+    (S.cargos || []).forEach(function (c) { if (c !== "Otro" && cargos.indexOf(c) < 0) cargos.push(c); });
+    cargos.sort(function (a, b) { return a.localeCompare(b, "es"); });
+    llenarSelect($("#fp-cargo"), cargos, "Todos");
+    llenarSelect($("#fp-comuna"), unicos(datos.post, "comuna"), "Todas");
+    $("#fp-cargo").value = filtro.post.cargo; $("#fp-comuna").value = filtro.post.comuna;
+  }
+  $("#fp-cargo").addEventListener("change", function () { filtro.post.cargo = this.value; quitarCruce(); pintarPost(); });
+  $("#fp-comuna").addEventListener("change", function () { filtro.post.comuna = this.value; quitarCruce(); pintarPost(); });
+  $("#fp-buscar").addEventListener("input", function () { filtro.post.texto = normal(this.value); pintarPost(); });
+
+  function botonesEstado(cont, estados, lista, f, repintar) {
+    cont.textContent = "";
+    var cuenta = {}; lista.forEach(function (x) { cuenta[x.estado] = (cuenta[x.estado] || 0) + 1; });
+    [["", "Todos"]].concat(estados).forEach(function (e) {
+      var n = e[0] ? (cuenta[e[0]] || 0) : lista.length;
+      cont.appendChild(el("button", {
+        type: "button", "aria-pressed": String(f.estado === e[0]),
+        onclick: function () { f.estado = e[0]; repintar(); },
+      }, [e[1], el("b", { texto: String(n) })]));
+    });
+  }
+
+  // ---------- Cruce: postulantes para una solicitud ----------
+  var cruce = null;
+  function mostrarCruce(sol) {
+    cruce = sol;
+    filtro.post = { estado: "", cargo: sol.cargo, comuna: "", texto: "" };
+    $("#fp-buscar").value = "";
+    llenarFiltros();
+    $("#post-cruce-texto").textContent = "Postulantes para " + sol.ferreteria + ": " + sol.cargo + " (pedido en " + sol.comuna + ").";
+    $("#post-cruce").hidden = false;
+    pestana("post");
+    pintarPost();
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+  function quitarCruce() { cruce = null; $("#post-cruce").hidden = true; }
+  $("#btn-quitar-cruce").addEventListener("click", function () {
+    quitarCruce(); filtro.post.cargo = ""; $("#fp-cargo").value = ""; pintarPost();
+  });
+
+  // ---------- Guardar cambios ----------
+  function guardar(tabla, fila, cambios, tarjeta) {
+    return api("/rest/v1/" + tabla + "?id=eq." + encodeURIComponent(fila.id), { method: "PATCH", body: cambios, prefer: "return=minimal" })
+      .then(function () {
+        Object.keys(cambios).forEach(function (k) { fila[k] = cambios[k]; });
+        if (cambios.estado && tarjeta) tarjeta.dataset.estado = cambios.estado;
+        toast("Guardado");
+        if (cambios.estado) { if (tabla === "postulantes") pintarEstadosPost(); else pintarEstadosSol(); }
+      })
+      .catch(function (e) { toast("No se guardó: " + e.message, true); throw e; });
+  }
+  function selectorEstado(estados, fila, tabla, tarjeta) {
+    var s = el("select", { clase: "pn-estado-sel", "aria-label": "Estado" });
+    estados.forEach(function (e) { s.appendChild(el("option", { value: e[0], texto: e[1] })); });
+    s.value = fila.estado;
+    s.addEventListener("change", function () {
+      var antes = fila.estado, nuevo = s.value;
+      guardar(tabla, fila, { estado: nuevo }, tarjeta).catch(function () { s.value = antes; });
+    });
+    return s;
+  }
+  function cajaNotas(fila, tabla, idBase) {
+    var id = idBase + fila.id;
+    var t = el("textarea", { id: id, maxlength: "2000", placeholder: "Ej.: llamé el martes, prefiere turno de mañana" });
+    t.value = fila.notas || "";
+    t.addEventListener("blur", function () {
+      var v = t.value.trim() || null;
+      if (v !== (fila.notas || null)) guardar(tabla, fila, { notas: v }).catch(function () {});
+    });
+    return el("div", { clase: "campo pn-notas" }, [el("label", { for: id, texto: "Notas" }), t]);
+  }
+
+  // ---------- CV ----------
+  function abrirCv(ruta, boton) {
+    boton.disabled = true;
+    // Se abre la pestaña antes de pedir el enlace, para que el navegador no la bloquee.
+    var w = window.open("", "_blank");
+    api("/storage/v1/object/sign/curriculums/" + ruta, { method: "POST", body: { expiresIn: 300 } })
+      .then(function (d) {
+        var url = S.supabaseUrl + "/storage/v1" + d.signedURL;
+        if (w) w.location = url; else location.href = url;
+      })
+      .catch(function (e) { if (w) w.close(); toast("No se pudo abrir el CV: " + e.message, true); })
+      .then(function () { boton.disabled = false; });
+  }
+
+  // ---------- Pintar postulaciones ----------
+  function pintarEstadosPost() { botonesEstado($("#post-estados"), ESTADOS_POST, datos.post, filtro.post, pintarPost); $("#n-post").textContent = datos.post.filter(function (p) { return p.estado === "nuevo"; }).length; }
+  function pintarPost() {
+    pintarEstadosPost();
+    var f = filtro.post;
+    var lista = datos.post.filter(function (p) {
+      if (f.estado && p.estado !== f.estado) return false;
+      if (f.cargo && p.cargo !== f.cargo) return false;
+      if (f.comuna && p.comuna !== f.comuna) return false;
+      if (f.texto && normal([p.nombre, p.telefono, p.ultimo_trabajo, p.comuna, p.cargo, p.notas].join(" ")).indexOf(f.texto) < 0) return false;
+      return true;
+    });
+    // En un cruce, primero los de la misma comuna.
+    if (cruce) lista.sort(function (a, b) { return (b.comuna === cruce.comuna) - (a.comuna === cruce.comuna); });
+    var ul = $("#post-lista"); ul.textContent = "";
+    $("#post-vacio").hidden = lista.length > 0;
+    lista.forEach(function (p) { ul.appendChild(tarjetaPost(p)); });
+  }
+  function tarjetaPost(p) {
+    var li = el("li", { clase: "pn-tarjeta" }); li.dataset.estado = p.estado;
+    var meta = el("div", { clase: "pn-meta" }, [
+      el("span", {}, [el("strong", { texto: p.cargo })]),
+      el("span", { texto: p.comuna }),
+      el("span", { texto: p.anos_experiencia + (p.anos_experiencia === 1 ? " año" : " años") }),
+      el("span", { texto: fecha(p.creado) }),
+    ]);
+    if (cruce && p.comuna === cruce.comuna) meta.appendChild(el("span", {}, [el("strong", { texto: "Misma comuna" })]));
+    li.appendChild(el("div", { clase: "pn-fila" }, [
+      el("div", { clase: "pn-quien" }, [el("h3", { texto: p.nombre }), meta]),
+      selectorEstado(ESTADOS_POST, p, "postulantes", li),
+    ]));
+
+    var saludo = "Hola " + p.nombre.split(" ")[0] + ", te escribo de Ferrepega por tu postulación a " + p.cargo + ".";
+    var botones = el("div", { clase: "pn-botones" }, [
+      el("a", { clase: "pn-boton es-wa", href: waLink(p.telefono, saludo), target: "_blank", rel: "noopener", texto: "WhatsApp" }),
+      el("a", { clase: "pn-boton", href: "tel:" + p.telefono, texto: "Llamar " + telVisible(p.telefono) }),
+    ]);
+    if (p.cv_path) {
+      var bcv = el("button", { type: "button", clase: "pn-boton", texto: "Ver CV" });
+      bcv.addEventListener("click", function () { abrirCv(p.cv_path, bcv); });
+      botones.appendChild(bcv);
+    }
+    li.appendChild(botones);
+
+    var filas = [
+      ["Último trabajo", p.ultimo_trabajo],
+      ["Disponibilidad", p.disponibilidad],
+      ["Sueldo esperado", pesos(p.sueldo_esperado)],
+      ["Productos que conoce", p.productos],
+      ["Licencia", p.licencia_clase ? p.licencia_clase + (p.licencia_vigente ? ", vigente" : ", no vigente") : ""],
+      ["Origen", p.origen],
+    ].filter(function (x) { return x[1]; });
+    var dl = el("dl", { clase: "pn-detalle" });
+    filas.forEach(function (x) { dl.appendChild(el("dt", { texto: x[0] })); dl.appendChild(el("dd", { texto: x[1] })); });
+    li.appendChild(el("details", {}, [el("summary", { texto: "Ver detalle" }), dl]));
+    li.appendChild(cajaNotas(p, "postulantes", "np-"));
+    return li;
+  }
+
+  // ---------- Pintar solicitudes ----------
+  function pintarEstadosSol() { botonesEstado($("#sol-estados"), ESTADOS_SOL, datos.sol, filtro.sol, pintarSol); $("#n-sol").textContent = datos.sol.filter(function (s) { return s.estado === "nueva"; }).length; }
+  function pintarSol() {
+    pintarEstadosSol();
+    var lista = datos.sol.filter(function (s) { return !filtro.sol.estado || s.estado === filtro.sol.estado; });
+    var ul = $("#sol-lista"); ul.textContent = "";
+    $("#sol-vacio").hidden = lista.length > 0;
+    lista.forEach(function (s) { ul.appendChild(tarjetaSol(s)); });
+  }
+  function tarjetaSol(s) {
+    var li = el("li", { clase: "pn-tarjeta" }); li.dataset.estado = s.estado;
+    var calzan = datos.post.filter(function (p) { return p.cargo === s.cargo && p.estado !== "descartado" && p.estado !== "contratado"; }).length;
+    li.appendChild(el("div", { clase: "pn-fila" }, [
+      el("div", { clase: "pn-quien" }, [
+        el("h3", { texto: s.ferreteria }),
+        el("div", { clase: "pn-meta" }, [
+          el("span", {}, [el("strong", { texto: s.cargo })]),
+          el("span", { texto: s.comuna }),
+          el("span", { texto: "Contacto: " + s.contacto }),
+          el("span", { texto: fecha(s.creado) }),
+        ]),
+      ]),
+      selectorEstado(ESTADOS_SOL, s, "solicitudes_ferreterias", li),
+    ]));
+    if (s.detalles) li.appendChild(el("p", { texto: s.detalles }));
+    var saludo = "Hola " + s.contacto.split(" ")[0] + ", te escribo de Ferrepega por tu solicitud de " + s.cargo + ".";
+    var bc = el("button", { type: "button", clase: "pn-boton", texto: "Ver postulantes que calzan (" + calzan + ")" });
+    bc.addEventListener("click", function () { mostrarCruce(s); });
+    li.appendChild(el("div", { clase: "pn-botones" }, [
+      el("a", { clase: "pn-boton es-wa", href: waLink(s.telefono, saludo), target: "_blank", rel: "noopener", texto: "WhatsApp" }),
+      el("a", { clase: "pn-boton", href: "tel:" + s.telefono, texto: "Llamar " + telVisible(s.telefono) }),
+      bc,
+    ]));
+    li.appendChild(cajaNotas(s, "solicitudes_ferreterias", "ns-"));
+    return li;
+  }
+
+  function pintar() { pintarPost(); pintarSol(); }
+
+  // ---------- Pestañas ----------
+  function pestana(cual) {
+    $("#t-post").setAttribute("aria-selected", String(cual === "post"));
+    $("#t-sol").setAttribute("aria-selected", String(cual === "sol"));
+    $("#s-post").hidden = cual !== "post";
+    $("#s-sol").hidden = cual !== "sol";
+  }
+  $("#t-post").addEventListener("click", function () { pestana("post"); });
+  $("#t-sol").addEventListener("click", function () { pestana("sol"); });
+
+  // ---------- Inicio ----------
+  function entrarAlPanel() {
+    return api("/rest/v1/rpc/es_admin", { method: "POST", body: {} }).then(function (esAdmin) {
+      if (!esAdmin) {
+        $("#sinpermiso-texto").textContent = "Entraste como " + (sesion.email || "otro correo") + ", que no está autorizado para ver el panel.";
+        ver("#v-sinpermiso"); return;
+      }
+      return cargar().then(function () { ver("#v-panel"); });
+    });
+  }
+
+  try { $("#e-correo").value = localStorage.getItem("fp-panel-correo") || ""; } catch (e) {}
+  var retorno = leerRetorno();
+  if (retorno && retorno.error) {
+    ver("#v-entrar");
+    var m = $("#entrar-msg"); m.classList.add("es-error");
+    m.textContent = "El enlace no sirvió (" + retorno.error + "). Pide uno nuevo; cada enlace se usa una sola vez y vence en 15 minutos.";
+  } else {
+    if (retorno) guardarSesion(retorno); else sesion = leerSesion();
+    if (!sesion) ver("#v-entrar");
+    else entrarAlPanel().catch(function (e) { ver("#v-entrar"); toast(e.message, true); });
+  }
+})();

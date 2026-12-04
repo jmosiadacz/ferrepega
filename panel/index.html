@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="es-CL">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Panel · Ferrepega</title>
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#ffc61a" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#1d1a16" media="(prefers-color-scheme: dark)">
+  <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+  <script>
+    // Aplica el tema guardado antes de pintar, para evitar el parpadeo.
+    (function () {
+      try {
+        var t = localStorage.getItem("tema");
+        if (t === "claro" || t === "oscuro") document.documentElement.dataset.theme = t;
+      } catch (e) {}
+    })();
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&display=swap">
+  <link rel="stylesheet" href="../styles.css">
+  <link rel="stylesheet" href="panel.css">
+  <script src="../config.js"></script>
+  <script src="panel.js" defer></script>
+</head>
+<body class="panel">
+  <header class="barra">
+    <div class="barra-in">
+      <a class="logo" href="../" aria-label="Ferrepega, ir al sitio">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 112" aria-hidden="true" focusable="false"><rect class="lg-b" x="2" y="18" width="170" height="76" fill="#141210" stroke="#141210" stroke-width="4"/><rect x="172" y="18" width="168" height="76" fill="#ffc61a" stroke="#141210" stroke-width="4"/><rect x="12" y="18" width="2" height="15" fill="#ffc61a"/><rect x="20" y="18" width="2" height="8" fill="#ffc61a"/><rect x="28" y="18" width="2" height="8" fill="#ffc61a"/><rect x="36" y="18" width="2" height="8" fill="#ffc61a"/><rect x="44" y="18" width="2" height="8" fill="#ffc61a"/><rect x="52" y="18" width="2" height="15" fill="#ffc61a"/><rect x="60" y="18" width="2" height="8" fill="#ffc61a"/><rect x="68" y="18" width="2" height="8" fill="#ffc61a"/><rect x="76" y="18" width="2" height="8" fill="#ffc61a"/><rect x="84" y="18" width="2" height="8" fill="#ffc61a"/><rect x="92" y="18" width="2" height="15" fill="#ffc61a"/><rect x="100" y="18" width="2" height="8" fill="#ffc61a"/><rect x="108" y="18" width="2" height="8" fill="#ffc61a"/><rect x="116" y="18" width="2" height="8" fill="#ffc61a"/><rect x="124" y="18" width="2" height="8" fill="#ffc61a"/><rect x="132" y="18" width="2" height="15" fill="#ffc61a"/><rect x="140" y="18" width="2" height="8" fill="#ffc61a"/><rect x="148" y="18" width="2" height="8" fill="#ffc61a"/><rect x="156" y="18" width="2" height="8" fill="#ffc61a"/><rect x="164" y="18" width="2" height="8" fill="#ffc61a"/><rect x="180" y="18" width="2" height="15" fill="#141210"/><rect x="188" y="18" width="2" height="8" fill="#141210"/><rect x="196" y="18" width="2" height="8" fill="#141210"/><rect x="204" y="18" width="2" height="8" fill="#141210"/><rect x="212" y="18" width="2" height="8" fill="#141210"/><rect x="220" y="18" width="2" height="15" fill="#141210"/><rect x="228" y="18" width="2" height="8" fill="#141210"/><rect x="236" y="18" width="2" height="8" fill="#141210"/><rect x="244" y="18" width="2" height="8" fill="#141210"/><rect x="252" y="18" width="2" height="8" fill="#141210"/><rect x="260" y="18" width="2" height="15" fill="#141210"/><rect x="268" y="18" width="2" height="8" fill="#141210"/><rect x="276" y="18" width="2" height="8" fill="#141210"/><rect x="284" y="18" width="2" height="8" fill="#141210"/><rect x="292" y="18" width="2" height="8" fill="#141210"/><rect x="300" y="18" width="2" height="15" fill="#141210"/><rect x="308" y="18" width="2" height="8" fill="#141210"/><rect x="316" y="18" width="2" height="8" fill="#141210"/><rect x="324" y="18" width="2" height="8" fill="#141210"/><rect x="332" y="18" width="2" height="8" fill="#141210"/><path d="M22.416161616161617 84.5V42.5H44.22356902356903V50.685227272727275H33.38181818181818V57.367045454545455H43.665993265993265V65.45681818181818H33.38181818181818V84.5ZM47.72390572390572 84.5V42.5H69.53131313131313V50.61363636363636H58.81346801346801V58.798863636363635H69.0976430976431V66.69772727272726H58.81346801346801V76.31477272727273H70.24377104377105V84.5ZM73.83703703703704 84.5V42.5H90.56430976430977Q94.74612794612794 42.5 96.88350168350169 43.96761363636364Q99.02087542087543 45.43522727272727 99.74882154882155 48.07215909090909Q100.47676767676768 50.70909090909091 100.47676767676768 54.26477272727273Q100.47676767676768 57.701136363636365 99.34612794612795 59.75340909090909Q98.21548821548822 61.80568181818182 95.08686868686868 62.59318181818182Q97.65791245791246 62.99886363636364 98.6956228956229 64.56193181818182Q99.73333333333333 66.125 99.73333333333333 68.60681818181818V84.5H88.98451178451178V68.05795454545455Q88.98451178451178 66.22045454545454 88.0087542087542 65.77897727272727Q87.03299663299663 65.3375 84.86464646464646 65.3375V84.5ZM84.92659932659933 58.05909090909091H87.55959595959595Q89.82087542087541 58.05909090909091 89.82087542087541 54.26477272727273Q89.82087542087541 51.80681818181818 89.32525252525252 51.04318181818182Q88.82962962962964 50.279545454545456 87.46666666666667 50.279545454545456H84.92659932659933ZM104.07003367003367 84.5V42.5H120.79730639730639Q124.97912457912457 42.5 127.11649831649831 43.96761363636364Q129.25387205387204 45.43522727272727 129.98181818181817 48.07215909090909Q130.7097643097643 50.70909090909091 130.7097643097643 54.26477272727273Q130.7097643097643 57.701136363636365 129.57912457912457 59.75340909090909Q128.44848484848484 61.80568181818182 125.31986531986531 62.59318181818182Q127.89090909090909 62.99886363636364 128.92861952861952 64.56193181818182Q129.96632996632997 66.125 129.96632996632997 68.60681818181818V84.5H119.21750841750841V68.05795454545455Q119.21750841750841 66.22045454545454 118.24175084175084 65.77897727272727Q117.26599326599326 65.3375 115.0976430976431 65.3375V84.5ZM115.15959595959596 58.05909090909091H117.79259259259258Q120.05387205387206 58.05909090909091 120.05387205387206 54.26477272727273Q120.05387205387206 51.80681818181818 119.55824915824915 51.04318181818182Q119.06262626262625 50.279545454545456 117.6996632996633 50.279545454545456H115.15959595959596ZM134.3030303030303 84.5V42.5H156.1104377104377V50.61363636363636H145.3925925925926V58.798863636363635H155.6767676767677V66.69772727272726H145.3925925925926V76.31477272727273H156.82289562289563V84.5Z" fill="#ffc61a"/><path d="M190.79378456676324 84.5V42.5H207.44903871477482Q212.6784303397419 42.5 215.74084803792468 44.05113636363636Q218.80326573610745 45.60227272727273 220.12852251777718 48.46590909090909Q221.45377929944692 51.32954545454545 221.45377929944692 55.29090909090909Q221.45377929944692 59.10909090909091 220.3434290229128 61.93693181818182Q219.2330787463787 64.76477272727273 216.38556755333155 66.31590909090909Q213.53805636028443 67.86704545454546 208.30866473531736 67.86704545454546H203.18672636291808V84.5ZM203.18672636291808 60.326136363636365H203.90308138003687Q207.4132209639189 60.326136363636365 208.20121148274956 59.013636363636365Q208.9892020015802 57.701136363636365 208.9892020015802 55.147727272727266Q208.9892020015802 52.76136363636364 208.21912035817752 51.460795454545455Q207.44903871477482 50.16022727272727 204.5836186462997 50.16022727272727H203.18672636291808ZM225.42954964445616 84.5V42.5H250.64524624703714V50.61363636363636H238.2523044508823V58.798863636363635H250.143797735054V66.69772727272726H238.2523044508823V76.31477272727273H251.46905451672373V84.5ZM268.6257571767185 84.88181818181818Q255.12246510402952 84.88181818181818 255.12246510402952 71.99545454545455V53.882954545454545Q255.12246510402952 42.11818181818182 270.5957334737951 42.11818181818182Q276.97129312615226 42.11818181818182 280.3739794574665 43.82443181818182Q283.77666578878063 45.53068181818182 285.06610481959444 48.8Q286.35554385040825 52.06931818181818 286.35554385040825 56.77045454545454H274.03423755596526V53.04772727272727Q274.03423755596526 51.6875 273.4790624176982 50.76875Q272.92388727943114 49.85 271.1688174874901 49.85Q268.98393468527786 49.85 268.28548854358706 50.82840909090909Q267.58704240189627 51.80681818181818 267.58704240189627 52.976136363636364V73.33181818181818Q267.58704240189627 75.02613636363637 268.24967079273114 76.08806818181819Q268.912299183566 77.15 270.84645772978666 77.15Q272.8522517777193 77.15 273.51488016855416 76.08806818181819Q274.177508559389 75.02613636363637 274.177508559389 73.2840909090909V67.29431818181818H270.81063997893074V60.03977272727273H286.2122728469845V84.5H281.1619699762971L279.01290492494076 80.96818181818182Q275.7176718461944 84.88181818181818 268.6257571767185 84.88181818181818ZM289.47168817487494 84.5 295.56070582038456 42.5H316.94390308138003L322.92546747432186 84.5H310.9981564392942L310.10271266789573 77.72272727272727H302.5093494864367L301.721358967606 84.5ZM303.40479325783514 71.01704545454545H309.1356333947854L306.37766657887806 49.65909090909091H305.80458256518307Z" fill="#141210"/><rect x="340" y="10" width="16" height="92" rx="3" fill="#a7aeb3" stroke="#141210" stroke-width="4"/></svg>
+      </a>
+      <span class="panel-marca">Panel</span>
+      <button class="tema" type="button" id="btn-tema" aria-label="Cambiar tema">
+        <svg class="ico-sol" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/></svg>
+        <svg class="ico-luna" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg>
+        <span id="tema-texto">Oscuro</span>
+      </button>
+    </div>
+  </header>
+
+  <main class="pn">
+    <!-- Cargando -->
+    <p class="pn-aviso" id="v-cargando">Cargando…</p>
+
+    <!-- Entrar -->
+    <section class="pn-entrar" id="v-entrar" hidden>
+      <h1>Panel de postulaciones</h1>
+      <p>Escribe tu correo y te mandamos un enlace para entrar. Sin claves que recordar.</p>
+      <form id="f-entrar" class="pn-form" novalidate>
+        <div class="campo">
+          <label for="e-correo">Correo</label>
+          <input id="e-correo" name="correo" type="email" autocomplete="email" inputmode="email" required>
+        </div>
+        <button class="btn btn-negro" type="submit">Enviarme el enlace</button>
+        <p class="pn-msg" id="entrar-msg" role="status" aria-live="polite"></p>
+      </form>
+    </section>
+
+    <!-- Sin permiso -->
+    <section class="pn-entrar" id="v-sinpermiso" hidden>
+      <h1>Esta cuenta no tiene acceso</h1>
+      <p id="sinpermiso-texto">Entraste con un correo que no está autorizado para ver el panel.</p>
+      <button class="btn btn-borde-tinta" type="button" data-salir>Salir</button>
+    </section>
+
+    <!-- Panel -->
+    <section id="v-panel" hidden>
+      <div class="pn-cabeza">
+        <div class="pn-pestanas" role="tablist">
+          <button type="button" role="tab" id="t-post" aria-selected="true" aria-controls="s-post">Postulaciones <span class="pn-num" id="n-post">0</span></button>
+          <button type="button" role="tab" id="t-sol" aria-selected="false" aria-controls="s-sol">Ferreterías <span class="pn-num" id="n-sol">0</span></button>
+        </div>
+        <div class="pn-acciones">
+          <button type="button" class="pn-link" id="btn-recargar">Actualizar</button>
+          <button type="button" class="pn-link" data-salir>Salir</button>
+        </div>
+      </div>
+
+      <!-- Postulaciones -->
+      <div id="s-post" role="tabpanel" aria-labelledby="t-post">
+        <div class="pn-estados" id="post-estados" role="group" aria-label="Filtrar por estado"></div>
+        <div class="pn-filtros">
+          <div class="campo"><label for="fp-buscar">Buscar</label><input id="fp-buscar" type="search" placeholder="Nombre, teléfono o trabajo"></div>
+          <div class="campo"><label for="fp-cargo">Cargo</label><select id="fp-cargo"><option value="">Todos</option></select></div>
+          <div class="campo"><label for="fp-comuna">Comuna</label><select id="fp-comuna"><option value="">Todas</option></select></div>
+        </div>
+        <p class="pn-cruce" id="post-cruce" hidden><span id="post-cruce-texto"></span> <button type="button" class="pn-link" id="btn-quitar-cruce">Quitar filtro</button></p>
+        <p class="pn-aviso" id="post-vacio" hidden>No hay postulaciones con estos filtros.</p>
+        <ul class="pn-lista" id="post-lista"></ul>
+      </div>
+
+      <!-- Solicitudes -->
+      <div id="s-sol" role="tabpanel" aria-labelledby="t-sol" hidden>
+        <div class="pn-estados" id="sol-estados" role="group" aria-label="Filtrar por estado"></div>
+        <p class="pn-aviso" id="sol-vacio" hidden>No hay solicitudes con este estado.</p>
+        <ul class="pn-lista" id="sol-lista"></ul>
+      </div>
+    </section>
+  </main>
+  <div class="pn-toast" id="toast" role="status" aria-live="polite" hidden></div>
+</body>
+</html>

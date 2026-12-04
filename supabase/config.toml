@@ -1,0 +1,2 @@
+[functions.aviso-registro]
+verify_jwt = false

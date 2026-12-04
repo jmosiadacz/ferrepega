@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="es-CL">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ferrepega · Bolsa de empleo para ferreterías</title>
+  <meta name="description" content="Bolsa de empleo para ferreterías en Chile. Postula gratis como chofer, vendedor, bodeguero o administrativo, o encuentra personal para tu ferretería.">
+  <meta name="theme-color" content="#f6f3ee" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#16140f" media="(prefers-color-scheme: dark)">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <script>
+    // Aplica el tema guardado antes de pintar, para evitar el parpadeo.
+    (function () {
+      try {
+        var t = localStorage.getItem("tema");
+        if (t === "claro" || t === "oscuro") document.documentElement.dataset.theme = t;
+      } catch (e) {}
+    })();
+  </script>
+  <link rel="stylesheet" href="styles.css">
+  <script src="config.js"></script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <header class="barra">
+    <a class="logo" href="#inicio" aria-label="Ferrepega, inicio">
+      <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" fill="var(--acento)"/><path d="M9 23V9h12v4h-8v2h6v4h-6v4z" fill="var(--sobre-acento)"/></svg>
+      <span data-t="marca">Ferrepega</span>
+    </a>
+    <button class="tema" type="button" id="btn-tema" aria-label="Cambiar tema">
+      <svg class="ico-sol" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/></svg>
+      <svg class="ico-luna" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg>
+      <span id="tema-texto">Oscuro</span>
+    </button>
+  </header>
+
+  <main>
+    <!-- Inicio -->
+    <section id="v-inicio" class="vista" data-vista="inicio">
+      <p class="sobretitulo" data-t="lema">La bolsa de empleo de las ferreterías</p>
+      <h1 data-t="textos.heroTitulo">Pega en ferreterías, sin vueltas</h1>
+      <p class="bajada" data-t="textos.heroBajada"></p>
+      <div class="dos-botones">
+        <a class="opcion" href="#pega">
+          <span class="opcion-titulo" data-t="textos.botonPega">Busco pega</span>
+          <span class="opcion-detalle">Chofer, vendedor, bodeguero, cajero y más. Gratis.</span>
+          <span class="flecha" aria-hidden="true">→</span>
+        </a>
+        <a class="opcion opcion-alt" href="#personal">
+          <span class="opcion-titulo" data-t="textos.botonPersonal">Busco personal</span>
+          <span class="opcion-detalle">Para ferreterías que necesitan gente del rubro.</span>
+          <span class="flecha" aria-hidden="true">→</span>
+        </a>
+      </div>
+      <ul class="cargos-lista" id="cargos-lista" aria-label="Cargos"></ul>
+    </section>
+
+    <!-- Busco pega -->
+    <section id="v-pega" class="vista" data-vista="pega" hidden>
+      <a class="volver" href="#inicio">← Volver</a>
+      <h1 data-t="textos.pegaTitulo">Postula en dos minutos</h1>
+      <p class="bajada" data-t="textos.pegaBajada"></p>
+
+      <a class="boton boton-wa" id="btn-wa" href="#" target="_blank" rel="noopener">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm5.3 14.1c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.3-.7-2.8-1.1-4.5-3.9-4.7-4.1-.1-.2-1.1-1.5-1.1-2.8 0-1.3.7-2 1-2.3.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.8 2c.1.2.1.3 0 .5l-.3.5-.4.4c-.1.2-.3.3-.1.6.2.3.8 1.3 1.7 2.1 1.2 1 2.1 1.3 2.4 1.5.3.1.5.1.6-.1l.9-1c.2-.3.4-.2.6-.1l1.9.9c.3.1.5.2.5.3.1.1.1.7-.1 1.3z"/></svg>
+        <span>Postular por WhatsApp</span>
+      </a>
+      <p class="nota" id="wa-pendiente" hidden>El número de WhatsApp todavía no está configurado.</p>
+
+      <div class="separador"><span>o llena el formulario</span></div>
+
+      <form id="f-postulante" class="formulario" novalidate>
+        <div class="campo">
+          <label for="p-nombre">Nombre completo</label>
+          <input id="p-nombre" name="nombre" autocomplete="name" required maxlength="120">
+        </div>
+        <div class="fila">
+          <div class="campo">
+            <label for="p-telefono">Teléfono (WhatsApp)</label>
+            <input id="p-telefono" name="telefono" type="tel" inputmode="tel" autocomplete="tel" placeholder="9 1234 5678" required maxlength="20">
+          </div>
+          <div class="campo">
+            <label for="p-comuna">Comuna</label>
+            <input id="p-comuna" name="comuna" list="comunas" autocomplete="address-level2" required maxlength="60">
+          </div>
+        </div>
+        <div class="campo">
+          <label for="p-cargo">¿A qué cargo postulas?</label>
+          <select id="p-cargo" name="cargo" required><option value="">Elige un cargo</option></select>
+        </div>
+        <div class="campo" id="p-cargo-otro-c" hidden>
+          <label for="p-cargo-otro">¿Cuál?</label>
+          <input id="p-cargo-otro" name="cargo_otro" maxlength="60">
+        </div>
+        <div class="fila">
+          <div class="campo">
+            <label for="p-anos">Años de experiencia en el cargo</label>
+            <input id="p-anos" name="anos_experiencia" type="number" inputmode="numeric" min="0" max="60" required>
+          </div>
+          <div class="campo">
+            <label for="p-ultimo">Último trabajo</label>
+            <input id="p-ultimo" name="ultimo_trabajo" placeholder="Empresa y cargo" required maxlength="160">
+          </div>
+        </div>
+
+        <fieldset class="grupo" id="p-licencia-c" hidden>
+          <legend>Licencia de conducir</legend>
+          <div class="fila">
+            <div class="campo">
+              <label for="p-licencia">Clase</label>
+              <select id="p-licencia" name="licencia_clase"><option value="">Elige la clase</option></select>
+            </div>
+            <div class="campo">
+              <span class="etiqueta" id="p-vigente-l">¿Está vigente?</span>
+              <div class="segmentado" role="radiogroup" aria-labelledby="p-vigente-l">
+                <label><input type="radio" name="licencia_vigente" value="si"><span>Sí</span></label>
+                <label><input type="radio" name="licencia_vigente" value="no"><span>No</span></label>
+              </div>
+            </div>
+          </div>
+        </fieldset>
+
+        <div class="campo" id="p-productos-c">
+          <label for="p-productos">¿Qué productos conoces mejor?</label>
+          <input id="p-productos" name="productos" placeholder="Ej.: gasfitería, eléctricos, pinturas" maxlength="200">
+        </div>
+
+        <div class="fila">
+          <div class="campo">
+            <label for="p-disponibilidad">¿Desde cuándo puedes empezar?</label>
+            <input id="p-disponibilidad" name="disponibilidad" placeholder="Ej.: de inmediato" required maxlength="80">
+          </div>
+          <div class="campo">
+            <label for="p-sueldo">Sueldo líquido esperado</label>
+            <div class="con-prefijo"><span>$</span><input id="p-sueldo" name="sueldo_esperado" inputmode="numeric" placeholder="650.000" required maxlength="12"></div>
+          </div>
+        </div>
+
+        <div class="campo">
+          <label for="p-cv">Currículum en PDF <span class="opcional">(opcional, máx. 5 MB)</span></label>
+          <input id="p-cv" name="cv" type="file" accept="application/pdf,.pdf">
+        </div>
+
+        <!-- Trampa para bots: los humanos no ven este campo. -->
+        <div class="trampa" aria-hidden="true"><label>Sitio web <input name="sitio" tabindex="-1" autocomplete="off"></label></div>
+
+        <label class="consentimiento">
+          <input type="checkbox" name="consentimiento" required>
+          <span data-t="textos.consentimiento"></span>
+        </label>
+        <p class="nota" data-t="textos.detalleDatos"></p>
+
+        <p class="error" role="alert" hidden></p>
+        <button class="boton boton-principal" type="submit">Enviar postulación</button>
+      </form>
+    </section>
+
+    <!-- Busco personal -->
+    <section id="v-personal" class="vista" data-vista="personal" hidden>
+      <a class="volver" href="#inicio">← Volver</a>
+      <h1 data-t="textos.personalTitulo">Cuéntanos qué cargo necesitas</h1>
+      <p class="bajada" data-t="textos.personalBajada"></p>
+
+      <form id="f-ferreteria" class="formulario" novalidate>
+        <div class="campo">
+          <label for="s-ferreteria">Nombre de la ferretería</label>
+          <input id="s-ferreteria" name="ferreteria" autocomplete="organization" required maxlength="120">
+        </div>
+        <div class="fila">
+          <div class="campo">
+            <label for="s-contacto">Tu nombre</label>
+            <input id="s-contacto" name="contacto" autocomplete="name" required maxlength="120">
+          </div>
+          <div class="campo">
+            <label for="s-telefono">Teléfono</label>
+            <input id="s-telefono" name="telefono" type="tel" inputmode="tel" autocomplete="tel" placeholder="9 1234 5678" required maxlength="20">
+          </div>
+        </div>
+        <div class="fila">
+          <div class="campo">
+            <label for="s-comuna">Comuna</label>
+            <input id="s-comuna" name="comuna" list="comunas" required maxlength="60">
+          </div>
+          <div class="campo">
+            <label for="s-cargo">Cargo que necesitas</label>
+            <select id="s-cargo" name="cargo" required><option value="">Elige un cargo</option></select>
+          </div>
+        </div>
+        <div class="campo">
+          <label for="s-detalles">Detalles <span class="opcional">(opcional)</span></label>
+          <textarea id="s-detalles" name="detalles" rows="4" maxlength="1500" placeholder="Horario, sueldo ofrecido, licencia requerida, para cuándo lo necesitas…"></textarea>
+        </div>
+        <div class="trampa" aria-hidden="true"><label>Sitio web <input name="sitio" tabindex="-1" autocomplete="off"></label></div>
+
+        <p class="error" role="alert" hidden></p>
+        <button class="boton boton-principal" type="submit">Enviar solicitud</button>
+      </form>
+    </section>
+
+    <!-- Gracias -->
+    <section id="v-gracias" class="vista" data-vista="gracias" hidden>
+      <div class="check" aria-hidden="true">✓</div>
+      <h1>¡Listo!</h1>
+      <p class="bajada" id="gracias-texto"></p>
+      <a class="boton boton-secundario" href="#inicio">Volver al inicio</a>
+    </section>
+  </main>
+
+  <datalist id="comunas"></datalist>
+
+  <footer class="pie">
+    <p><strong data-t="marca">Ferrepega</strong> · <span data-t="lema"></span></p>
+  </footer>
+</body>
+</html>

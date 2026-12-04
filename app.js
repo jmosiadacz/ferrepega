@@ -1,0 +1,240 @@
+(function () {
+  "use strict";
+  var S = window.SITIO;
+  var $ = function (sel, ctx) { return (ctx || document).querySelector(sel); };
+  var $$ = function (sel, ctx) { return Array.prototype.slice.call((ctx || document).querySelectorAll(sel)); };
+
+  // ---------- Textos desde config.js ----------
+  function valor(ruta) {
+    return ruta.split(".").reduce(function (o, k) { return o == null ? o : o[k]; }, S);
+  }
+  $$("[data-t]").forEach(function (el) {
+    var v = valor(el.getAttribute("data-t"));
+    if (typeof v === "string") el.textContent = v;
+  });
+
+  function llenarSelect(sel, items) {
+    items.forEach(function (it) {
+      var o = document.createElement("option");
+      o.value = it; o.textContent = it; sel.appendChild(o);
+    });
+  }
+  llenarSelect($("#p-cargo"), S.cargos);
+  llenarSelect($("#s-cargo"), S.cargos);
+  llenarSelect($("#p-licencia"), S.clasesLicencia);
+  S.comunas.forEach(function (c) {
+    var o = document.createElement("option"); o.value = c; $("#comunas").appendChild(o);
+  });
+  S.cargos.filter(function (c) { return c !== "Otro"; }).forEach(function (c) {
+    var li = document.createElement("li"); li.textContent = c; $("#cargos-lista").appendChild(li);
+  });
+
+  // ---------- Tema claro / oscuro ----------
+  var raiz = document.documentElement;
+  var mq = window.matchMedia("(prefers-color-scheme: dark)");
+  function temaActual() {
+    return raiz.dataset.theme || (mq.matches ? "oscuro" : "claro");
+  }
+  function pintarTema() {
+    var t = temaActual();
+    raiz.classList.toggle("es-oscuro", t === "oscuro");
+    $("#tema-texto").textContent = t === "oscuro" ? "Claro" : "Oscuro";
+    $("#btn-tema").setAttribute("aria-label", t === "oscuro" ? "Cambiar a tema claro" : "Cambiar a tema oscuro");
+  }
+  $("#btn-tema").addEventListener("click", function () {
+    var nuevo = temaActual() === "oscuro" ? "claro" : "oscuro";
+    raiz.dataset.theme = nuevo;
+    try { localStorage.setItem("tema", nuevo); } catch (e) {}
+    pintarTema();
+  });
+  if (mq.addEventListener) mq.addEventListener("change", pintarTema);
+  pintarTema();
+
+  // ---------- Navegación por vistas ----------
+  var vistas = { inicio: 1, pega: 1, personal: 1, gracias: 1 };
+  function mostrar() {
+    var v = (location.hash || "#inicio").slice(1);
+    if (!vistas[v]) v = "inicio";
+    if (v === "gracias" && !$("#gracias-texto").textContent) v = "inicio";
+    $$(".vista").forEach(function (s) { s.hidden = s.dataset.vista !== v; });
+    window.scrollTo(0, 0);
+    var h = $("#v-" + v + " h1");
+    if (h && v !== "inicio") { h.setAttribute("tabindex", "-1"); h.focus({ preventScroll: true }); }
+  }
+  window.addEventListener("hashchange", mostrar);
+  mostrar();
+
+  // ---------- WhatsApp ----------
+  var wa = $("#btn-wa");
+  if (S.whatsapp) {
+    wa.href = "https://wa.me/" + S.whatsapp + "?text=" + encodeURIComponent(S.mensajeWhatsappPostulante);
+  } else {
+    wa.setAttribute("aria-disabled", "true");
+    wa.removeAttribute("href");
+    $("#wa-pendiente").hidden = false;
+  }
+
+  // ---------- Campos que dependen del cargo ----------
+  var cargo = $("#p-cargo");
+  function ajustarCargo() {
+    var esChofer = cargo.value === S.cargoConLicencia;
+    $("#p-licencia-c").hidden = !esChofer;
+    $("#p-productos-c").hidden = esChofer;
+    $("#p-cargo-otro-c").hidden = cargo.value !== "Otro";
+  }
+  cargo.addEventListener("change", ajustarCargo);
+  ajustarCargo();
+
+  // Sueldo con separador de miles mientras se escribe.
+  $("#p-sueldo").addEventListener("input", function (e) {
+    var d = e.target.value.replace(/\D/g, "").slice(0, 9);
+    e.target.value = d ? Number(d).toLocaleString("es-CL") : "";
+  });
+
+  // ---------- Validación ----------
+  function normalizarTelefono(t) {
+    var d = String(t).replace(/\D/g, "");
+    if (d.indexOf("56") === 0 && d.length === 11) d = d.slice(2);
+    if (d.length === 8) d = "9" + d; // celular escrito sin el 9 inicial
+    return d.length === 9 ? "+56" + d : null;
+  }
+  function marcar(el, malo) { el.setAttribute("aria-invalid", malo ? "true" : "false"); }
+  function error(form, msg) {
+    var p = $(".error", form);
+    p.textContent = msg || ""; p.hidden = !msg;
+    if (msg) p.scrollIntoView({ block: "center", behavior: "smooth" });
+  }
+  function requeridosOk(form) {
+    var primero = null;
+    $$("input[required], select[required], textarea[required]", form).forEach(function (el) {
+      if (el.closest("[hidden]") || el.type === "checkbox") return;
+      var malo = !String(el.value).trim();
+      marcar(el, malo);
+      if (malo && !primero) primero = el;
+    });
+    if (primero) primero.focus();
+    return !primero;
+  }
+
+  // ---------- Envío a Supabase ----------
+  function configurado() { return S.supabaseUrl && S.supabaseAnonKey; }
+  function cabeceras(extra) {
+    var h = { apikey: S.supabaseAnonKey, Authorization: "Bearer " + S.supabaseAnonKey };
+    for (var k in extra) h[k] = extra[k];
+    return h;
+  }
+  function insertar(tabla, fila) {
+    return fetch(S.supabaseUrl + "/rest/v1/" + tabla, {
+      method: "POST",
+      headers: cabeceras({ "Content-Type": "application/json", Prefer: "return=minimal" }),
+      body: JSON.stringify(fila),
+    }).then(function (r) {
+      if (!r.ok) return r.text().then(function (t) { throw new Error("insert " + r.status + " " + t); });
+    });
+  }
+  function subirPdf(archivo) {
+    var ruta = new Date().toISOString().slice(0, 7) + "/" + crypto.randomUUID() + ".pdf";
+    return fetch(S.supabaseUrl + "/storage/v1/object/curriculums/" + ruta, {
+      method: "POST",
+      headers: cabeceras({ "Content-Type": "application/pdf", "x-upsert": "false" }),
+      body: archivo,
+    }).then(function (r) {
+      if (!r.ok) return r.text().then(function (t) { throw new Error("upload " + r.status + " " + t); });
+      return ruta;
+    });
+  }
+  function gracias(texto) {
+    $("#gracias-texto").textContent = texto;
+    location.hash = "#gracias";
+  }
+  function bloquear(form, si, texto) {
+    var b = $("button[type=submit]", form);
+    if (!b.dataset.txt) b.dataset.txt = b.textContent;
+    b.disabled = si; b.textContent = si ? texto : b.dataset.txt;
+  }
+  function falloGeneral(form, e) {
+    console.error(e);
+    error(form, "No pudimos enviar el formulario. Revisa tu conexión e inténtalo de nuevo" +
+      (S.whatsapp ? ", o escríbenos por WhatsApp." : "."));
+  }
+
+  // Postulante
+  $("#f-postulante").addEventListener("submit", function (ev) {
+    ev.preventDefault();
+    var f = ev.target;
+    error(f, "");
+    if (!requeridosOk(f)) return error(f, "Faltan datos. Revisa los campos marcados en rojo.");
+    var tel = normalizarTelefono(f.telefono.value);
+    marcar(f.telefono, !tel);
+    if (!tel) { f.telefono.focus(); return error(f, "El teléfono debe tener 9 dígitos, por ejemplo 9 1234 5678."); }
+    var esChofer = f.cargo.value === S.cargoConLicencia;
+    var vigente = f.querySelector("input[name=licencia_vigente]:checked");
+    if (esChofer && (!f.licencia_clase.value || !vigente)) {
+      marcar(f.licencia_clase, !f.licencia_clase.value);
+      return error(f, "Indica la clase de tu licencia y si está vigente.");
+    }
+    var archivo = f.cv.files[0];
+    if (archivo && (archivo.type !== "application/pdf" || archivo.size > 5 * 1024 * 1024)) {
+      return error(f, "El currículum debe ser un PDF de 5 MB como máximo.");
+    }
+    if (!f.consentimiento.checked) return error(f, "Para postular necesitamos que marques la autorización.");
+    if (f.sitio.value) return gracias(S.textos.graciasPostulante); // bot
+    if (!configurado()) return error(f, "El formulario todavía no está conectado. Escríbenos por WhatsApp.");
+
+    var fila = {
+      nombre: f.nombre.value.trim(),
+      telefono: tel,
+      comuna: f.comuna.value.trim(),
+      cargo: f.cargo.value === "Otro" && f.cargo_otro.value.trim() ? "Otro: " + f.cargo_otro.value.trim() : f.cargo.value,
+      anos_experiencia: Number(f.anos_experiencia.value),
+      ultimo_trabajo: f.ultimo_trabajo.value.trim(),
+      licencia_clase: esChofer ? f.licencia_clase.value : null,
+      licencia_vigente: esChofer ? vigente.value === "si" : null,
+      productos: esChofer ? null : f.productos.value.trim() || null,
+      disponibilidad: f.disponibilidad.value.trim(),
+      sueldo_esperado: Number(f.sueldo_esperado.value.replace(/\D/g, "")) || null,
+      consentimiento_texto: S.textos.consentimiento,
+    };
+    bloquear(f, true, archivo ? "Subiendo currículum…" : "Enviando…");
+    (archivo ? subirPdf(archivo) : Promise.resolve(null))
+      .then(function (ruta) { fila.cv_path = ruta; bloquear(f, true, "Enviando…"); return insertar("postulantes", fila); })
+      .then(function () { f.reset(); ajustarCargo(); gracias(S.textos.graciasPostulante); })
+      .catch(function (e) { falloGeneral(f, e); })
+      .then(function () { bloquear(f, false); });
+  });
+
+  // Ferretería
+  $("#f-ferreteria").addEventListener("submit", function (ev) {
+    ev.preventDefault();
+    var f = ev.target;
+    error(f, "");
+    if (!requeridosOk(f)) return error(f, "Faltan datos. Revisa los campos marcados en rojo.");
+    var tel = normalizarTelefono(f.telefono.value);
+    marcar(f.telefono, !tel);
+    if (!tel) { f.telefono.focus(); return error(f, "El teléfono debe tener 9 dígitos, por ejemplo 9 1234 5678."); }
+    if (f.sitio.value) return gracias(S.textos.graciasFerreteria);
+    if (!configurado()) return error(f, "El formulario todavía no está conectado.");
+
+    var fila = {
+      ferreteria: f.ferreteria.value.trim(),
+      contacto: f.contacto.value.trim(),
+      telefono: tel,
+      comuna: f.comuna.value.trim(),
+      cargo: f.cargo.value,
+      detalles: f.detalles.value.trim() || null,
+    };
+    bloquear(f, true, "Enviando…");
+    insertar("solicitudes_ferreterias", fila)
+      .then(function () { f.reset(); gracias(S.textos.graciasFerreteria); })
+      .catch(function (e) { falloGeneral(f, e); })
+      .then(function () { bloquear(f, false); });
+  });
+
+  // Quita la marca roja apenas la persona corrige el campo.
+  $$("input, select, textarea").forEach(function (el) {
+    el.addEventListener("input", function () {
+      if (el.getAttribute("aria-invalid") === "true" && el.value) marcar(el, false);
+      var f = el.form; if (f) { var p = $(".error", f); if (p && !p.hidden && !$("[aria-invalid=true]", f)) error(f, ""); }
+    });
+  });
+})();

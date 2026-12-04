@@ -5,9 +5,14 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Ferrepega · Bolsa de empleo para ferreterías</title>
   <meta name="description" content="Bolsa de empleo para ferreterías en Chile. Postula gratis como chofer, vendedor, bodeguero o administrativo, o encuentra personal para tu ferretería.">
-  <meta name="theme-color" content="#ffc61a">
+  <meta name="theme-color" content="#ffc61a" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#1d1a16" media="(prefers-color-scheme: dark)">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Ferrepega">
   <script>
     // Aplica el tema guardado antes de pintar, para evitar el parpadeo.
     (function () {
@@ -175,6 +180,7 @@
             <details><summary>¿Cuánto cuesta postular?</summary><p>Nada. Postular es gratis y lo seguirá siendo.</p></details>
             <details><summary>¿Necesito currículum?</summary><p>No. Basta con responder las preguntas. Si tienes uno en PDF, lo puedes adjuntar.</p></details>
             <details><summary>¿Quién ve mis datos?</summary><p>Solo las ferreterías que buscan personal para tu cargo. No los publicamos ni los vendemos.</p></details>
+            <details id="faq-app"><summary>¿Hay aplicación?</summary><p>Sí, y no hay que bajarla de ninguna tienda. En Android, toca <b>Instalar app</b> al final de esta página o en el menú de Chrome. En iPhone, abre ferrepega.cl en Safari, toca el botón Compartir y elige <b>Agregar a inicio</b>. Queda el ícono de la huincha en tu pantalla.</p></details>
             <details><summary>¿Cómo borro mis datos?</summary><p>Escribe BORRAR a nuestro WhatsApp y los eliminamos.</p></details>
           </div>
         </div>
@@ -362,6 +368,7 @@
         <a href="#pega">Busco pega</a>
         <a href="#personal">Busco personal</a>
         <a id="pie-wa" href="#" target="_blank" rel="noopener" hidden>WhatsApp</a>
+        <button type="button" class="btn-instalar" id="btn-instalar" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M5 20h14"/></svg>Instalar app</button>
       </div>
       <p class="pie-datos" data-t="textos.detalleDatos"></p>
     </div>

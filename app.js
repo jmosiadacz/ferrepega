@@ -279,4 +279,19 @@
       var f = el.form; if (f) { var p = $(".error", f); if (p && !p.hidden && !$("[aria-invalid=true]", f)) error(f, ""); }
     });
   });
+
+  // App instalable: copia sin conexión y botón de instalar donde el navegador lo permite.
+  if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) {
+    window.addEventListener("load", function () { navigator.serviceWorker.register("sw.js").catch(function () {}); });
+  }
+  var instalar = null, btnInst = $("#btn-instalar");
+  window.addEventListener("beforeinstallprompt", function (ev) {
+    ev.preventDefault(); instalar = ev; if (btnInst) btnInst.hidden = false;
+  });
+  if (btnInst) btnInst.addEventListener("click", function () {
+    if (!instalar) { var d = $("#faq-app"); if (d) { d.open = true; d.scrollIntoView({ block: "center" }); } return; }
+    instalar.prompt();
+    instalar.userChoice.then(function () { instalar = null; btnInst.hidden = true; });
+  });
+  window.addEventListener("appinstalled", function () { if (btnInst) btnInst.hidden = true; });
 })();

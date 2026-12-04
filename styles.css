@@ -80,7 +80,9 @@ a { color: inherit; }
 .barra { background: var(--hero); color: var(--hero-tinta); }
 .barra-in { max-width: 1240px; margin: 0 auto; display: flex; align-items: center; gap: 20px; padding: 14px max(5vw, 16px); }
 .logo { display: inline-flex; align-items: center; gap: 10px; text-decoration: none; font-weight: 900; font-size: 1.35rem; font-variation-settings: "wdth" 125; letter-spacing: -.02em; }
-.logo svg { width: 38px; height: 38px; flex: none; }
+.logo svg { width: auto; height: 56px; flex: none; display: block; }
+.es-oscuro .logo .lg-b, .logo-pie .lg-b { stroke: #ffc61a; }
+@media (max-width: 560px) { .logo svg { height: 42px; } }
 .menu { display: flex; gap: 22px; margin-left: auto; font-weight: 650; font-size: .95rem; }
 .menu a { text-decoration: none; padding: 6px 0; border-bottom: 2px solid transparent; }
 .menu a:hover { border-color: currentColor; }

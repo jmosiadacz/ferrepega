@@ -46,7 +46,7 @@ window.SITIO = {
   textos: {
     heroTitulo: "La pega está en la ferretería",
     heroBajada:
-      "Conectamos a choferes, vendedores, bodegueros y administrativos con ferreterías que necesitan gente. Postular es gratis y se hace desde el celular.",
+      "Conectamos a choferes, vendedores de mesón y de industria, bodegueros y administrativos con ferreterías que necesitan gente. Postular es gratis y se hace desde el celular.",
     botonPega: "Busco pega",
     botonPersonal: "Busco personal",
     pegaTitulo: "Postula en dos minutos",

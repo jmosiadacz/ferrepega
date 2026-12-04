@@ -119,7 +119,9 @@
   // ---------- Envío a Supabase ----------
   function configurado() { return S.supabaseUrl && S.supabaseAnonKey; }
   function cabeceras(extra) {
-    var h = { apikey: S.supabaseAnonKey, Authorization: "Bearer " + S.supabaseAnonKey };
+    var h = { apikey: S.supabaseAnonKey };
+    // Las claves antiguas (JWT) también van como Bearer; las nuevas sb_publishable_ solo en apikey.
+    if (S.supabaseAnonKey.indexOf("sb_") !== 0) h.Authorization = "Bearer " + S.supabaseAnonKey;
     for (var k in extra) h[k] = extra[k];
     return h;
   }

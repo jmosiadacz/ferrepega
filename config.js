@@ -11,10 +11,10 @@ window.SITIO = {
   whatsapp: "",
   mensajeWhatsappPostulante: "Hola, vengo de la página web y busco pega en ferretería.",
 
-  // Proyecto de Supabase (Settings > API). La clave "anon" es pública por diseño:
+  // Proyecto de Supabase "ferrepega" (São Paulo). La clave publicable es pública por diseño:
   // las políticas de la base solo le permiten insertar, nunca leer.
-  supabaseUrl: "",
-  supabaseAnonKey: "",
+  supabaseUrl: "https://vweeqvaoxbxhthxotdts.supabase.co",
+  supabaseAnonKey: "sb_publishable_eW9R_lSmV1wJdMiE3IdOVA_iFMeqBkO",
 
   cargos: [
     "Chofer",

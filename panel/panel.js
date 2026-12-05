@@ -303,7 +303,7 @@
       if (f.estado && p.estado !== f.estado) return false;
       if (f.cargo && p.cargo !== f.cargo) return false;
       if (f.comuna && p.comuna !== f.comuna) return false;
-      if (f.texto && normal([p.nombre, p.telefono, p.ultimo_trabajo, p.comuna, p.cargo, p.notas].join(" ")).indexOf(f.texto) < 0) return false;
+      if (f.texto && normal([p.nombre, p.telefono, p.correo, p.ultimo_trabajo, p.comuna, p.cargo, p.notas].join(" ")).indexOf(f.texto) < 0) return false;
       return true;
     });
     // En un cruce, primero los de la misma comuna.
@@ -331,6 +331,7 @@
       el("a", { clase: "pn-boton es-wa", href: waLink(p.telefono, saludo), target: "_blank", rel: "noopener", texto: "WhatsApp" }),
       el("a", { clase: "pn-boton", href: "tel:" + p.telefono, texto: "Llamar " + telVisible(p.telefono) }),
     ]);
+    if (p.correo) botones.appendChild(el("a", { clase: "pn-boton", href: "mailto:" + p.correo, texto: "Correo" }));
     if (p.cv_path) {
       var bcv = el("button", { type: "button", clase: "pn-boton", texto: "Ver CV" });
       bcv.addEventListener("click", function () { abrirCv(p.cv_path, bcv); });
@@ -339,6 +340,7 @@
     li.appendChild(botones);
 
     var filas = [
+      ["Correo", p.correo],
       ["Último trabajo", p.ultimo_trabajo],
       ["Disponibilidad", p.disponibilidad],
       ["Sueldo esperado", pesos(p.sueldo_esperado)],

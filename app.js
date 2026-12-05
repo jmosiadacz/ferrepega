@@ -209,6 +209,10 @@
     var tel = normalizarTelefono(f.telefono.value);
     marcar(f.telefono, !tel);
     if (!tel) { f.telefono.focus(); return error(f, "El teléfono debe tener 9 dígitos, por ejemplo 9 1234 5678."); }
+    var correo = f.correo.value.trim().toLowerCase();
+    var correoMalo = correo && !/^[^@\s]+@[^@\s]+\.[a-z]{2,}$/.test(correo);
+    marcar(f.correo, correoMalo);
+    if (correoMalo) { f.correo.focus(); return error(f, "Revisa el correo, por ejemplo nombre@correo.cl. Si no tienes, déjalo en blanco."); }
     var esChofer = f.cargo.value === S.cargoConLicencia;
     var vigente = f.querySelector("input[name=licencia_vigente]:checked");
     if (esChofer && (!f.licencia_clase.value || !vigente)) {
@@ -226,6 +230,7 @@
     var fila = {
       nombre: f.nombre.value.trim(),
       telefono: tel,
+      correo: correo || null,
       comuna: f.comuna.value.trim(),
       cargo: f.cargo.value === "Otro" && f.cargo_otro.value.trim() ? "Otro: " + f.cargo_otro.value.trim() : f.cargo.value,
       anos_experiencia: Number(f.anos_experiencia.value),

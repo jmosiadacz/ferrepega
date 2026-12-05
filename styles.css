@@ -297,7 +297,9 @@ input[aria-invalid="true"], select[aria-invalid="true"] { border-color: var(--er
 @media (display-mode: standalone) { .barra { padding-top: env(safe-area-inset-top, 0px); } }
 .pie-datos { font-size: .85rem; color: #9d958a; border-top: 1px solid #3a342c; padding-top: 18px; }
 .pie .pie-credito { margin: 0; font-size: .8rem; color: #9d958a; }
-.pie-credito strong { color: #d8d0c2; letter-spacing: .04em; }
+.pie-credito { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.pie-credito .velxor { display: inline-flex; align-items: center; gap: 8px; color: #fff; text-decoration: none; font-weight: 800; letter-spacing: 3px; min-height: 44px; }
+.pie-credito .velxor:hover span, .pie-credito .velxor:focus-visible span { color: #00f979; }
 @media (min-width: 860px) { .pie-credito { grid-column: 1 / -1; } }
 
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } html { scroll-behavior: auto; } }

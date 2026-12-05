@@ -332,7 +332,7 @@
     var meta = el("div", { clase: "pn-meta" }, [
       el("span", {}, [el("strong", { texto: p.cargo })]),
       el("span", { texto: p.comuna }),
-      el("span", { texto: p.anos_experiencia + (p.anos_experiencia === 1 ? " año" : " años") }),
+      p.anos_experiencia == null ? null : el("span", { texto: p.anos_experiencia + (p.anos_experiencia === 1 ? " año" : " años") }),
       el("span", { texto: fecha(p.creado) }),
     ]);
     if (cruce && p.comuna === cruce.comuna) meta.appendChild(el("span", {}, [el("strong", { texto: "Misma comuna" })]));
@@ -368,6 +368,11 @@
       ["Licencia", p.licencia_clase ? p.licencia_clase + (p.licencia_vigente ? ", vigente" : ", no vigente") : ""],
       ["Origen", p.origen],
     ].filter(function (x) { return x[1]; });
+    // Respuestas completas de la conversación de WhatsApp.
+    var r = p.respuestas || {};
+    [["Comuna y movilidad", r.comuna_y_movilidad], ["Último trabajo (completo)", r.ultimo_trabajo],
+     ["Requisito clave", r.requisito_clave], ["Desde cuándo puede", r.disponibilidad]]
+      .forEach(function (x) { if (x[1]) filas.push(x); });
     var dl = el("dl", { clase: "pn-detalle" });
     filas.forEach(function (x) { dl.appendChild(el("dt", { texto: x[0] })); dl.appendChild(el("dd", { texto: x[1] })); });
     li.appendChild(el("details", {}, [el("summary", { texto: "Ver detalle" }), dl]));

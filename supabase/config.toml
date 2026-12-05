@@ -1,2 +1,6 @@
 [functions.aviso-registro]
 verify_jwt = false
+
+[functions.whatsapp-postulacion]
+# Meta y 360dialog no mandan JWT: la función valida la firma de Meta o el token de la URL.
+verify_jwt = false

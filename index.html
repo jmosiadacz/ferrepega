@@ -277,6 +277,21 @@
               </div>
             </div>
 
+            <div class="campo campo-audio">
+              <span class="etiqueta" id="p-audio-l">Audio de presentación <span class="opcional">(opcional, máx. 1 minuto)</span></span>
+              <p class="ayuda" id="p-audio-ayuda">Cuéntanos con tu voz por qué quieres trabajar en ferretería. Puedes grabarlo aquí o subir uno que ya tengas.</p>
+              <div class="audio-ctrl" id="audio-ctrl" role="group" aria-labelledby="p-audio-l" aria-describedby="p-audio-ayuda">
+                <button type="button" class="btn-audio" id="btn-grabar"><span class="punto-rec" aria-hidden="true"></span><span id="btn-grabar-txt">Grabar audio</span></button>
+                <span class="audio-tiempo" id="audio-tiempo" aria-live="polite" hidden>0:00 / 1:00</span>
+                <label class="btn-audio btn-audio-sec" for="p-audio-arch">Subir audio</label>
+                <input id="p-audio-arch" type="file" accept="audio/*,.opus,.m4a,.mp3,.ogg,.wav,.aac,.webm" class="solo-lector">
+              </div>
+              <div class="audio-listo" id="audio-listo" hidden>
+                <audio id="audio-prev" controls preload="metadata"></audio>
+                <button type="button" class="btn-link" id="btn-audio-borrar">Borrar audio</button>
+              </div>
+            </div>
+
             <div class="campo">
               <label for="p-cv">Currículum en PDF <span class="opcional">(opcional, máx. 5 MB)</span></label>
               <input id="p-cv" name="cv" type="file" accept="application/pdf,.pdf">

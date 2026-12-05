@@ -83,3 +83,4 @@
   background: var(--tinta); color: var(--fondo); font-weight: 700; padding: 10px 18px; border-radius: 10px; max-width: calc(100% - 32px);
 }
 .pn-toast.es-error { background: var(--error); color: #fff; }
+.pn-audio { display: block; width: 100%; max-width: 480px; margin-top: 10px; }

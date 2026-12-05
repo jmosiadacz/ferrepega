@@ -174,12 +174,13 @@
       if (!r.ok) return r.text().then(function (t) { throw new Error("insert " + r.status + " " + t); });
     });
   }
-  function subirPdf(archivo) {
-    var ruta = new Date().toISOString().slice(0, 7) + "/" + crypto.randomUUID() + ".pdf";
-    return fetch(S.supabaseUrl + "/storage/v1/object/curriculums/" + ruta, {
+  function subirPdf(archivo) { return subir("curriculums", "pdf", "application/pdf", archivo); }
+  function subir(bucket, ext, tipo, cuerpo) {
+    var ruta = new Date().toISOString().slice(0, 7) + "/" + crypto.randomUUID() + "." + ext;
+    return fetch(S.supabaseUrl + "/storage/v1/object/" + bucket + "/" + ruta, {
       method: "POST",
-      headers: cabeceras({ "Content-Type": "application/pdf", "x-upsert": "false" }),
-      body: archivo,
+      headers: cabeceras({ "Content-Type": tipo, "x-upsert": "false" }),
+      body: cuerpo,
     }).then(function (r) {
       if (!r.ok) return r.text().then(function (t) { throw new Error("upload " + r.status + " " + t); });
       return ruta;
@@ -201,6 +202,84 @@
   }
 
   // Postulante
+  // ---------- Audio de presentación (opcional, máx. 1 minuto) ----------
+  var MAX_SEG = 60;
+  var EXT_AUDIO = { "audio/webm": "webm", "audio/ogg": "ogg", "audio/mp4": "m4a", "audio/x-m4a": "m4a", "audio/aac": "aac", "audio/mpeg": "mp3", "audio/wav": "wav", "audio/x-wav": "wav" };
+  var TIPO_POR_EXT = { webm: "audio/webm", ogg: "audio/ogg", opus: "audio/ogg", oga: "audio/ogg", m4a: "audio/mp4", mp4: "audio/mp4", aac: "audio/aac", mp3: "audio/mpeg", wav: "audio/wav" };
+  var audio = { blob: null, tipo: "", url: "" };
+  var grab = null;
+  function tipoBase(t) { return String(t || "").split(";")[0].trim().toLowerCase(); }
+  function tipoArchivo(a) {
+    var t = tipoBase(a.type);
+    if (t === "video/webm") t = "audio/webm";
+    if (t === "video/mp4") t = "audio/mp4";
+    if (EXT_AUDIO[t]) return t;
+    var ext = (a.name.split(".").pop() || "").toLowerCase();
+    return TIPO_POR_EXT[ext] || "";
+  }
+  function minSeg(s) { return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); }
+  function mostrarAudio(blob, tipo) {
+    if (audio.url) URL.revokeObjectURL(audio.url);
+    audio = { blob: blob, tipo: tipo, url: blob ? URL.createObjectURL(blob) : "" };
+    var prev = $("#audio-prev");
+    if (blob) prev.src = audio.url; else { prev.removeAttribute("src"); prev.load(); }
+    $("#audio-listo").hidden = !blob;
+    $("#audio-ctrl").hidden = !!blob;
+  }
+  function errorAudio(msg) { error($("#f-postulante"), msg); }
+  function grabar() {
+    if (grab) { grab.rec.stop(); return; }
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || !window.MediaRecorder) {
+      return errorAudio("Este navegador no deja grabar. Graba una nota de voz con el celular y súbela con «Subir audio».");
+    }
+    errorAudio("");
+    navigator.mediaDevices.getUserMedia({ audio: true }).then(function (st) {
+      var opc = ["audio/webm;codecs=opus", "audio/mp4", "audio/ogg;codecs=opus"].filter(function (t) {
+        return MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(t);
+      })[0];
+      var rec = new MediaRecorder(st, opc ? { mimeType: opc } : undefined);
+      var trozos = [], seg = 0, btn = $("#btn-grabar"), txt = $("#btn-grabar-txt"), reloj = $("#audio-tiempo");
+      grab = { rec: rec };
+      rec.ondataavailable = function (e) { if (e.data && e.data.size) trozos.push(e.data); };
+      rec.onstop = function () {
+        clearInterval(grab.t); grab = null;
+        st.getTracks().forEach(function (t) { t.stop(); });
+        btn.classList.remove("grabando"); txt.textContent = "Grabar audio"; reloj.hidden = true;
+        var tipo = tipoBase(rec.mimeType || opc || "audio/webm");
+        if (tipo === "video/webm") tipo = "audio/webm";
+        if (tipo === "video/mp4") tipo = "audio/mp4";
+        if (!EXT_AUDIO[tipo]) tipo = "audio/webm";
+        if (trozos.length && seg >= 1) mostrarAudio(new Blob(trozos, { type: tipo }), tipo);
+      };
+      rec.start(1000);
+      btn.classList.add("grabando"); txt.textContent = "Detener"; reloj.hidden = false; reloj.textContent = "0:00 / 1:00";
+      grab.t = setInterval(function () {
+        seg++; reloj.textContent = minSeg(seg) + " / 1:00";
+        if (seg >= MAX_SEG) rec.stop();
+      }, 1000);
+    }).catch(function () {
+      errorAudio("No pudimos usar el micrófono. Revisa el permiso del navegador o sube una nota de voz con «Subir audio».");
+    });
+  }
+  $("#btn-grabar").addEventListener("click", grabar);
+  $("#btn-audio-borrar").addEventListener("click", function () { mostrarAudio(null, ""); $("#btn-grabar").focus(); });
+  $("#p-audio-arch").addEventListener("change", function () {
+    var a = this.files[0]; this.value = "";
+    if (!a) return;
+    var tipo = tipoArchivo(a);
+    if (!tipo) return errorAudio("Ese archivo no es un audio que podamos recibir. Usa .mp3, .m4a, .ogg, .opus o .wav.");
+    if (a.size > 5 * 1024 * 1024) return errorAudio("El audio debe pesar 5 MB como máximo.");
+    var u = URL.createObjectURL(a), prueba = new Audio();
+    function listo(ok) { URL.revokeObjectURL(u); if (ok) { errorAudio(""); mostrarAudio(a, tipo); } }
+    prueba.preload = "metadata";
+    prueba.onloadedmetadata = function () {
+      if (isFinite(prueba.duration) && prueba.duration > MAX_SEG + 5) { listo(false); return errorAudio("El audio dura más de 1 minuto. Graba uno más corto."); }
+      listo(true);
+    };
+    prueba.onerror = function () { listo(true); };
+    prueba.src = u;
+  });
+
   $("#f-postulante").addEventListener("submit", function (ev) {
     ev.preventDefault();
     var f = ev.target;
@@ -223,6 +302,7 @@
     if (archivo && (archivo.type !== "application/pdf" || archivo.size > 5 * 1024 * 1024)) {
       return error(f, "El currículum debe ser un PDF de 5 MB como máximo.");
     }
+    if (grab) return error(f, "Detén la grabación del audio antes de enviar.");
     if (!f.consentimiento.checked) return error(f, "Para postular necesitamos que marques la autorización.");
     if (f.sitio.value) return gracias(S.textos.graciasPostulante); // bot
     if (!configurado()) return error(f, "El formulario todavía no está conectado. Escríbenos por WhatsApp.");
@@ -244,8 +324,14 @@
     };
     bloquear(f, true, archivo ? "Subiendo currículum…" : "Enviando…");
     (archivo ? subirPdf(archivo) : Promise.resolve(null))
-      .then(function (ruta) { fila.cv_path = ruta; bloquear(f, true, "Enviando…"); return insertar("postulantes", fila); })
-      .then(function () { f.reset(); ajustarCargo(); gracias(S.textos.graciasPostulante); })
+      .then(function (ruta) {
+        fila.cv_path = ruta;
+        if (!audio.blob) return null;
+        bloquear(f, true, "Subiendo audio…");
+        return subir("audios", EXT_AUDIO[audio.tipo], audio.tipo, audio.blob);
+      })
+      .then(function (rutaAudio) { fila.audio_path = rutaAudio; bloquear(f, true, "Enviando…"); return insertar("postulantes", fila); })
+      .then(function () { f.reset(); mostrarAudio(null, ""); ajustarCargo(); gracias(S.textos.graciasPostulante); })
       .catch(function (e) { falloGeneral(f, e); })
       .then(function () { bloquear(f, false); });
   });

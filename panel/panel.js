@@ -294,6 +294,21 @@
       .then(function () { boton.disabled = false; });
   }
 
+  function escucharAudio(ruta, boton, fila) {
+    var ya = fila.nextElementSibling;
+    if (ya && ya.tagName === "AUDIO") { ya.play().catch(function () {}); return; }
+    boton.disabled = true;
+    api("/storage/v1/object/sign/audios/" + ruta, { method: "POST", body: { expiresIn: 900 } })
+      .then(function (d) {
+        var a = el("audio", { clase: "pn-audio", controls: "", preload: "auto" });
+        a.src = S.supabaseUrl + "/storage/v1" + d.signedURL;
+        fila.insertAdjacentElement("afterend", a);
+        a.play().catch(function () {});
+      })
+      .catch(function (e) { toast("No se pudo cargar el audio: " + e.message, true); })
+      .then(function () { boton.disabled = false; });
+  }
+
   // ---------- Pintar postulaciones ----------
   function pintarEstadosPost() { botonesEstado($("#post-estados"), ESTADOS_POST, datos.post, filtro.post, pintarPost); $("#n-post").textContent = datos.post.filter(function (p) { return p.estado === "nuevo"; }).length; }
   function pintarPost() {
@@ -332,6 +347,11 @@
       el("a", { clase: "pn-boton", href: "tel:" + p.telefono, texto: "Llamar " + telVisible(p.telefono) }),
     ]);
     if (p.correo) botones.appendChild(el("a", { clase: "pn-boton", href: "mailto:" + p.correo, texto: "Correo" }));
+    if (p.audio_path) {
+      var bau = el("button", { type: "button", clase: "pn-boton", texto: "Escuchar audio" });
+      bau.addEventListener("click", function () { escucharAudio(p.audio_path, bau, botones); });
+      botones.appendChild(bau);
+    }
     if (p.cv_path) {
       var bcv = el("button", { type: "button", clase: "pn-boton", texto: "Ver CV" });
       bcv.addEventListener("click", function () { abrirCv(p.cv_path, bcv); });

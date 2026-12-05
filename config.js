@@ -8,7 +8,7 @@ window.SITIO = {
 
   // Número de WhatsApp Business en formato internacional, sin + ni espacios.
   // Ejemplo: "56912345678". Vacío = el botón de WhatsApp queda desactivado.
-  whatsapp: "",
+  whatsapp: "56955284862",
   mensajeWhatsappPostulante: "Hola, vengo de la página web y busco pega en ferretería.",
 
   // Proyecto de Supabase "ferrepega" (São Paulo). La clave publicable es pública por diseño:

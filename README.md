@@ -34,6 +34,8 @@ Una página con dos caminos: **Busco pega** (WhatsApp o formulario de postulante
 ### 4. WhatsApp
 Pon el número en `config.js` (`whatsapp: "569XXXXXXXX"`). Mientras esté vacío, el botón aparece desactivado.
 
+El asistente que toma postulaciones dentro de WhatsApp está preparado pero apagado: ver [docs/whatsapp-asistente.md](docs/whatsapp-asistente.md).
+
 ## Ver los registros
 
 Supabase > Table Editor. Ahí cambias `estado` (nuevo, contactado, presentado, contratado, descartado) y `origen` de cada postulante. Los registros que entren por WhatsApp se pueden cargar a mano con `origen = whatsapp`.

@@ -1,9 +1,9 @@
 /* VOZ    cotidiana y directa, de mesón de ferretería
    IDEA   el tablero perforado donde la ferretería cuelga sus herramientas: aquí cuelgan los cargos
-   IMAGEN tablero de masonite con herramientas dibujadas y fichas de cargos colgando
+   IMAGEN tres fotos del equipo de una ferretería: una grande trabajando y dos retratos (sala y bodega)
    COLOR  amarillo seguridad dominante, tinta casi negra, naranjo de mango como acento, masonite
    TIPO   Archivo ancho y pesado para titulares, Archivo normal para texto
-   LAYOUT escritorio: titular y botones a la izquierda, tablero a la derecha; celular: titular, botones, tablero */
+   LAYOUT escritorio: titular y botones a la izquierda, fotos a la derecha; celular: titular, fotos, botones */
 
 :root {
   color-scheme: light;
@@ -127,15 +127,15 @@ a { color: inherit; }
   padding: clamp(24px, 4vw, 56px) max(5vw, 16px) clamp(36px, 5vw, 64px);
 }
 .hero-texto { display: contents; }
-.hero-in { grid-template-areas: "titulo" "tablero" "bajada" "botones" "datos"; gap: 0; }
+.hero-in { grid-template-areas: "titulo" "fotos" "bajada" "botones" "datos"; gap: 0; }
 .hero h1 { grid-area: titulo; }
-.tablero { grid-area: tablero; margin: 22px 0 4px; }
+.fotos { grid-area: fotos; margin: 22px 0 4px; }
 .hero-bajada { grid-area: bajada; }
 .hero-botones { grid-area: botones; }
 .hero-datos { grid-area: datos; }
 @media (min-width: 900px) {
-  .hero-in { grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); grid-template-areas: "titulo tablero" "bajada tablero" "botones tablero" "datos tablero"; grid-template-rows: auto auto auto 1fr; column-gap: 48px; }
-  .tablero { align-self: center; margin: 0; }
+  .hero-in { grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); grid-template-areas: "titulo fotos" "bajada fotos" "botones fotos" "datos fotos"; grid-template-rows: auto auto auto 1fr; column-gap: 48px; }
+  .fotos { align-self: center; margin: 0; }
 }
 .es-oscuro .hero h1 { color: var(--amarillo); }
 .hero-bajada { font-size: clamp(1.1rem, 1.6vw, 1.3rem); max-width: 30em; margin: 20px 0 28px; }
@@ -144,29 +144,21 @@ a { color: inherit; }
 .hero-datos strong { display: block; font-size: 1.7rem; font-weight: 900; font-variation-settings: "wdth" 125; line-height: 1.1; }
 .cinta { height: 16px; background: repeating-linear-gradient(-45deg, #141210 0 16px, #ffc61a 16px 32px); }
 
-/* El tablero perforado */
-.tablero {
-  position: relative; aspect-ratio: 600 / 460; width: 100%;
-  border-radius: 14px; border: 6px solid #3a2a1c;
-  background-color: var(--masonite);
-  background-image: radial-gradient(circle at 13px 13px, var(--masonite-hoyo) 3.2px, transparent 3.8px);
-  background-size: 26px 26px;
-  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, .12), 8px 8px 0 #141210;
-  overflow: hidden;
+/* Fotos del equipo: una grande y dos retratos, con marco grueso de la marca */
+.fotos { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; width: 100%; padding: 0 8px 8px 0; }
+.foto {
+  display: block; width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: cover;
+  border: 4px solid #141210; border-radius: 12px; background: var(--fondo-2);
+  box-shadow: 6px 6px 0 #141210;
 }
-.herramientas { position: absolute; inset: 0; width: 100%; height: 100%; }
-.fichas-colgadas { list-style: none; margin: 0; padding: 0; position: absolute; inset: 0; }
-.fichas-colgadas li {
-  position: absolute; background: #fffdf6; color: #141210; border: 2.5px solid #141210; border-radius: 8px;
-  padding: 10px 14px 10px 30px; font-weight: 850; font-variation-settings: "wdth" 115; font-size: clamp(.8rem, 1.6vw, 1.05rem);
-  white-space: nowrap; box-shadow: 3px 3px 0 rgba(20, 18, 16, .55); transform-origin: 50% -30px;
-  animation: vaiven 4s ease-in-out infinite alternate;
+.foto-grande { grid-column: 1 / -1; box-shadow: 8px 8px 0 #141210; }
+.es-oscuro .foto { border-color: var(--amarillo); box-shadow: 6px 6px 0 #000; }
+.es-oscuro .foto-grande { box-shadow: 8px 8px 0 #000; }
+@media (max-width: 899px) {
+  .fotos { gap: 10px; }
+  .foto { aspect-ratio: 3 / 2; border-width: 3px; }
+  .foto-grande { aspect-ratio: 16 / 9; }
 }
-.fichas-colgadas li::before { content: ""; position: absolute; left: 10px; top: 50%; width: 10px; height: 10px; margin-top: -5px; border-radius: 50%; background: var(--masonite); border: 2px solid #141210; }
-.fichas-colgadas li::after { content: ""; position: absolute; left: 14px; bottom: 100%; width: 2px; height: 34px; background: #141210; transform: rotate(-8deg); transform-origin: bottom; }
-.fichas-colgadas li small { display: block; font-weight: 600; font-size: .78em; color: #e8430c; font-variation-settings: "wdth" 100; }
-@media (max-width: 560px) { .fichas-colgadas li { padding: 6px 9px 6px 22px; } .fichas-colgadas li::before { left: 7px; width: 8px; height: 8px; margin-top: -4px; } .fichas-colgadas li::after { left: 10px; height: 22px; } .fichas-colgadas li small { display: none; } .fichas-colgadas .extra { display: none; } }
-@keyframes vaiven { from { rotate: -2.5deg; } to { rotate: 2.5deg; } }
 
 /* ---------- Bandas ---------- */
 .banda { padding-block: clamp(48px, 7vw, 96px); padding-left: max(5vw, 16px); padding-right: max(5vw, 16px); }

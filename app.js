@@ -25,7 +25,7 @@
   S.comunas.forEach(function (c) {
     var o = document.createElement("option"); o.value = c; $("#comunas").appendChild(o);
   });
-  // Fichas de cargos (portada) y fichas colgadas en el tablero.
+  // Fichas de cargos (portada).
   var cargosReales = S.cargos.filter(function (c) { return c !== "Otro"; });
   cargosReales.forEach(function (c) {
     var li = document.createElement("li");
@@ -36,20 +36,6 @@
     var em = document.createElement("em"); em.textContent = "Postular →";
     a.appendChild(b); a.appendChild(sp); a.appendChild(em); li.appendChild(a);
     $("#etiquetas").appendChild(li);
-  });
-  var colgadas = [
-    { c: "Chofer", n: "Licencia B o A4", x: 4, y: 60, d: "0s" },
-    { c: "Cajero", n: "Boletas y facturas", x: 37, y: 41, d: "-.7s", extra: true },
-    { c: "Bodeguero", n: "Recepción y despacho", x: 63, y: 61, d: "-2.1s" },
-    { c: "Vendedor de mesón", n: "Conoce el producto", x: 27, y: 79, d: "-1.3s" },
-  ];
-  colgadas.forEach(function (f) {
-    var li = document.createElement("li");
-    li.style.left = f.x + "%"; li.style.top = f.y + "%"; li.style.animationDelay = f.d;
-    if (f.extra) li.className = "extra";
-    li.textContent = f.c;
-    var sm = document.createElement("small"); sm.textContent = f.n; li.appendChild(sm);
-    $("#fichas-colgadas").appendChild(li);
   });
   $$("#etiquetas a").forEach(function (a) {
     a.addEventListener("click", function () {

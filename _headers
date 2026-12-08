@@ -11,3 +11,6 @@
 /panel/*
   X-Robots-Tag: noindex, nofollow
   Cache-Control: no-cache
+
+/img/*
+  Cache-Control: public, max-age=604800

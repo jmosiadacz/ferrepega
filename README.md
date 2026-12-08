@@ -40,6 +40,15 @@ Supabase > Table Editor. Ahí cambias `estado` (nuevo, contactado, presentado, c
 
 Para borrar a alguien que pidió BORRAR: elimina su fila y, si tenía, su PDF en Storage > curriculums.
 
+## Fotos de la portada
+
+La portada muestra tres fotos del equipo (generadas con IA, 8 dic 2026) en `img/`:
+`equipo-trabajando-1200.webp`, `equipo-trabajando-720.webp`, `equipo-sala-720.webp` y `equipo-bodega-720.webp`.
+
+**Ojo:** esos cuatro archivos están publicados en https://ferrepega.cl/img/ pero todavía no están en este repositorio.
+Antes de volver a publicar el sitio hay que bajarlos desde ahí e incluirlos en la subida; si faltan, la portada queda sin fotos.
+Para cambiarlas, reemplaza los archivos manteniendo los nombres y la proporción 4:3.
+
 ## Probar en local
 
 ```

@@ -177,6 +177,26 @@ a { color: inherit; }
 .pasos div { color: var(--suave); }
 .pasos div strong { color: var(--tinta); }
 
+/* Confían en nosotros: franja de logos bajo la portada */
+.confian { background: var(--fondo); border-bottom: 1px solid var(--borde); padding: 28px max(5vw, 16px); }
+.confian-in { max-width: 1240px; margin: 0 auto; display: flex; flex-wrap: wrap; align-items: center; gap: 16px 28px; }
+.confian h2 { margin: 0; font-size: .82rem; font-weight: 750; letter-spacing: .14em; text-transform: uppercase; color: var(--suave); font-variation-settings: "wdth" 100; }
+.confian ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 14px 16px; flex: 1; }
+.confian a {
+  display: flex; align-items: center; justify-content: center; height: 64px; padding: 10px 16px;
+  background: #ffffff; border: 2.5px solid #141210; border-radius: 10px; box-shadow: 4px 4px 0 #141210;
+  transition: translate .15s, box-shadow .15s;
+}
+.confian a.logo-oscuro { background: #2f3235; }
+.confian a:hover { translate: -2px -2px; box-shadow: 6px 6px 0 var(--naranjo); }
+.confian img { display: block; height: 40px; width: auto; }
+.es-oscuro .confian a { border-color: #f6f0e4; box-shadow: 4px 4px 0 #000; }
+@media (max-width: 640px) {
+  .confian ul { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; flex-basis: 100%; }
+  .confian a { height: 56px; padding: 8px 10px; }
+  .confian img { height: 32px; max-width: 100%; object-fit: contain; }
+}
+
 /* Fichas de cargos sobre tablero claro */
 .banda-tablero {
   background-color: var(--fondo-2);

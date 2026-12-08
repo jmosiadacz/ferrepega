@@ -51,18 +51,18 @@ Deno.serve(async (req) => {
 
   if (table === "postulantes") {
     const cv = r.cv_path ? await enlaceCv(r.cv_path) : null;
-    asunto = `Nuevo postulante: ${r.nombre} (${r.cargo}, ${r.comuna})`;
+    asunto = `Nuevo postulante: ${r.nombre} (${r.cargo}${r.comuna ? ", " + r.comuna : ""})`;
     cuerpo = [
       fila("Nombre", r.nombre),
       fila("Teléfono", r.telefono),
-      fila("Comuna", r.comuna),
+      r.comuna ? fila("Comuna", r.comuna) : "",
       fila("Cargo", r.cargo),
-      fila("Años de experiencia", r.anos_experiencia),
-      fila("Último trabajo", r.ultimo_trabajo),
+      r.anos_experiencia != null ? fila("Años de experiencia", r.anos_experiencia) : "",
+      r.ultimo_trabajo ? fila("Último trabajo", r.ultimo_trabajo) : "",
       r.licencia_clase ? fila("Licencia", `${r.licencia_clase} (${r.licencia_vigente ? "vigente" : "no vigente"})`) : "",
       r.productos ? fila("Productos que conoce", r.productos) : "",
-      fila("Disponibilidad", r.disponibilidad),
-      fila("Sueldo líquido esperado", r.sueldo_esperado ? `$${Number(r.sueldo_esperado).toLocaleString("es-CL")}` : null),
+      r.disponibilidad ? fila("Disponibilidad", r.disponibilidad) : "",
+      r.sueldo_esperado ? fila("Sueldo líquido esperado", `$${Number(r.sueldo_esperado).toLocaleString("es-CL")}`) : "",
       fila("Origen", r.origen),
     ].join("");
     if (cv) cuerpo += `<p><a href="${esc(cv)}">Descargar currículum</a> (enlace válido 7 días)</p>`;

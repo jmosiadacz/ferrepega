@@ -336,3 +336,9 @@ input[aria-invalid="true"], select[aria-invalid="true"] { border-color: var(--er
 @media (min-width: 860px) { .pie-credito { grid-column: 1 / -1; } }
 
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } html { scroll-behavior: auto; } }
+
+/* Ficha corta: los datos opcionales quedan plegados. */
+.mas-datos { border: 2px dashed var(--borde); border-radius: 12px; padding: 0 16px; }
+.mas-datos summary { cursor: pointer; padding: 14px 0; font-weight: 800; }
+.mas-datos[open] { padding-bottom: 18px; }
+.mas-datos[open] > * + * { margin-top: 16px; }

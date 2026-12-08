@@ -189,18 +189,8 @@
               <input id="p-nombre" name="nombre" autocomplete="name" required maxlength="120">
             </div>
             <div class="campo">
-              <label for="p-correo">Correo electrónico <span class="opcional">(opcional)</span></label>
-              <input id="p-correo" name="correo" type="email" inputmode="email" autocomplete="email" placeholder="nombre@correo.cl" maxlength="160">
-            </div>
-            <div class="fila">
-              <div class="campo">
-                <label for="p-telefono">Teléfono (WhatsApp)</label>
-                <input id="p-telefono" name="telefono" type="tel" inputmode="tel" autocomplete="tel" placeholder="9 1234 5678" required maxlength="20">
-              </div>
-              <div class="campo">
-                <label for="p-comuna">Comuna</label>
-                <input id="p-comuna" name="comuna" list="comunas" autocomplete="address-level2" required maxlength="60">
-              </div>
+              <label for="p-telefono">Teléfono (WhatsApp)</label>
+              <input id="p-telefono" name="telefono" type="tel" inputmode="tel" autocomplete="tel" placeholder="9 1234 5678" required maxlength="20">
             </div>
             <div class="campo">
               <label for="p-cargo">¿A qué cargo postulas?</label>
@@ -210,14 +200,26 @@
               <label for="p-cargo-otro">¿Cuál?</label>
               <input id="p-cargo-otro" name="cargo_otro" maxlength="60">
             </div>
+
+            <details class="mas-datos" id="p-mas">
+              <summary>Agregar más datos <span class="opcional">(opcional)</span></summary>
+              <p class="ayuda">No son obligatorios. Si los dejas en blanco, te los preguntamos después por WhatsApp.</p>
+            <div class="campo">
+              <label for="p-correo">Correo electrónico <span class="opcional">(opcional)</span></label>
+              <input id="p-correo" name="correo" type="email" inputmode="email" autocomplete="email" placeholder="nombre@correo.cl" maxlength="160">
+            </div>
+            <div class="campo">
+              <label for="p-comuna">Comuna</label>
+              <input id="p-comuna" name="comuna" list="comunas" autocomplete="address-level2" maxlength="60">
+            </div>
             <div class="fila">
               <div class="campo">
                 <label for="p-anos">Años de experiencia en el cargo</label>
-                <input id="p-anos" name="anos_experiencia" type="number" inputmode="numeric" min="0" max="60" required>
+                <input id="p-anos" name="anos_experiencia" type="number" inputmode="numeric" min="0" max="60">
               </div>
               <div class="campo">
                 <label for="p-ultimo">Último trabajo</label>
-                <input id="p-ultimo" name="ultimo_trabajo" placeholder="Empresa y cargo" required maxlength="160">
+                <input id="p-ultimo" name="ultimo_trabajo" placeholder="Empresa y cargo" maxlength="160">
               </div>
             </div>
 
@@ -246,11 +248,11 @@
             <div class="fila">
               <div class="campo">
                 <label for="p-disponibilidad">¿Desde cuándo puedes empezar?</label>
-                <input id="p-disponibilidad" name="disponibilidad" placeholder="Ej.: de inmediato" required maxlength="80">
+                <input id="p-disponibilidad" name="disponibilidad" placeholder="Ej.: de inmediato" maxlength="80">
               </div>
               <div class="campo">
                 <label for="p-sueldo">Sueldo líquido esperado</label>
-                <div class="con-prefijo"><span>$</span><input id="p-sueldo" name="sueldo_esperado" inputmode="numeric" placeholder="650.000" required maxlength="12"></div>
+                <div class="con-prefijo"><span>$</span><input id="p-sueldo" name="sueldo_esperado" inputmode="numeric" placeholder="650.000" maxlength="12"></div>
               </div>
             </div>
 
@@ -273,6 +275,7 @@
               <label for="p-cv">Currículum en PDF <span class="opcional">(opcional, máx. 5 MB)</span></label>
               <input id="p-cv" name="cv" type="file" accept="application/pdf,.pdf">
             </div>
+            </details>
 
             <div class="trampa" aria-hidden="true"><label>Sitio web <input name="sitio" tabindex="-1" autocomplete="off"></label></div>
 

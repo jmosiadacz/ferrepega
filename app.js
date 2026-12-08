@@ -277,15 +277,18 @@
     var correo = f.correo.value.trim().toLowerCase();
     var correoMalo = correo && !/^[^@\s]+@[^@\s]+\.[a-z]{2,}$/.test(correo);
     marcar(f.correo, correoMalo);
-    if (correoMalo) { f.correo.focus(); return error(f, "Revisa el correo, por ejemplo nombre@correo.cl. Si no tienes, déjalo en blanco."); }
+    if (correoMalo) { $("#p-mas").open = true; f.correo.focus(); return error(f, "Revisa el correo, por ejemplo nombre@correo.cl. Si no tienes, déjalo en blanco."); }
     var esChofer = f.cargo.value === S.cargoConLicencia;
     var vigente = f.querySelector("input[name=licencia_vigente]:checked");
-    if (esChofer && (!f.licencia_clase.value || !vigente)) {
-      marcar(f.licencia_clase, !f.licencia_clase.value);
-      return error(f, "Indica la clase de tu licencia y si está vigente.");
-    }
+    var comuna = f.comuna.value.trim();
+    if (comuna.length === 1) { $("#p-mas").open = true; marcar(f.comuna, true); f.comuna.focus(); return error(f, "Escribe el nombre completo de tu comuna o déjala en blanco."); }
+    var anos = f.anos_experiencia.value.trim();
+    var anosMalo = anos !== "" && !(/^\d{1,2}$/.test(anos) && Number(anos) <= 60);
+    marcar(f.anos_experiencia, anosMalo);
+    if (anosMalo) { $("#p-mas").open = true; f.anos_experiencia.focus(); return error(f, "Los años de experiencia van de 0 a 60. Si no sabes, déjalo en blanco."); }
     var archivo = f.cv.files[0];
     if (archivo && (archivo.type !== "application/pdf" || archivo.size > 5 * 1024 * 1024)) {
+      $("#p-mas").open = true;
       return error(f, "El currículum debe ser un PDF de 5 MB como máximo.");
     }
     if (grab) return error(f, "Detén la grabación del audio antes de enviar.");
@@ -297,12 +300,12 @@
       nombre: f.nombre.value.trim(),
       telefono: tel,
       correo: correo || null,
-      comuna: f.comuna.value.trim(),
+      comuna: comuna || null,
       cargo: f.cargo.value === "Otro" && f.cargo_otro.value.trim() ? "Otro: " + f.cargo_otro.value.trim() : f.cargo.value,
-      anos_experiencia: Number(f.anos_experiencia.value),
+      anos_experiencia: anos === "" ? null : Number(anos),
       ultimo_trabajo: f.ultimo_trabajo.value.trim(),
-      licencia_clase: esChofer ? f.licencia_clase.value : null,
-      licencia_vigente: esChofer ? vigente.value === "si" : null,
+      licencia_clase: esChofer && f.licencia_clase.value ? f.licencia_clase.value : null,
+      licencia_vigente: esChofer && vigente ? vigente.value === "si" : null,
       productos: esChofer ? null : f.productos.value.trim() || null,
       disponibilidad: f.disponibilidad.value.trim(),
       sueldo_esperado: Number(f.sueldo_esperado.value.replace(/\D/g, "")) || null,
@@ -317,7 +320,7 @@
         return subir("audios", EXT_AUDIO[audio.tipo], audio.tipo, audio.blob);
       })
       .then(function (rutaAudio) { fila.audio_path = rutaAudio; bloquear(f, true, "Enviando…"); return insertar("postulantes", fila); })
-      .then(function () { f.reset(); mostrarAudio(null, ""); ajustarCargo(); gracias(S.textos.graciasPostulante); })
+      .then(function () { f.reset(); $("#p-mas").open = false; mostrarAudio(null, ""); ajustarCargo(); gracias(S.textos.graciasPostulante); })
       .catch(function (e) { falloGeneral(f, e); })
       .then(function () { bloquear(f, false); });
   });

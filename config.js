@@ -49,8 +49,8 @@ window.SITIO = {
       "Conectamos a choferes, vendedores de mesón y de industria, bodegueros y administrativos con ferreterías que necesitan gente. Postular es gratis y se hace desde el celular.",
     botonPega: "Busco pega",
     botonPersonal: "Busco personal",
-    pegaTitulo: "Postula en dos minutos",
-    pegaBajada: "Gratis y sin currículum. Elige cómo quieres postular.",
+    pegaTitulo: "Postula en un minuto",
+    pegaBajada: "Gratis y sin currículum. Solo tu nombre, tu WhatsApp y el cargo.",
     personalTitulo: "Cuéntanos qué cargo necesitas",
     personalBajada: "Te llamamos para conocer el puesto y te presentamos candidatos del rubro.",
     consentimiento:

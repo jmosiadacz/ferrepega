@@ -331,8 +331,8 @@
     var li = el("li", { clase: "pn-tarjeta" }); li.dataset.estado = p.estado;
     var meta = el("div", { clase: "pn-meta" }, [
       el("span", {}, [el("strong", { texto: p.cargo })]),
-      el("span", { texto: p.comuna }),
-      el("span", { texto: p.anos_experiencia + (p.anos_experiencia === 1 ? " año" : " años") }),
+      el("span", { texto: p.comuna || "Sin comuna" }),
+      el("span", { texto: p.anos_experiencia == null ? "Experiencia por preguntar" : p.anos_experiencia + (p.anos_experiencia === 1 ? " año" : " años") }),
       el("span", { texto: fecha(p.creado) }),
     ]);
     if (cruce && p.comuna === cruce.comuna) meta.appendChild(el("span", {}, [el("strong", { texto: "Misma comuna" })]));

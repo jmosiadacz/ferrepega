@@ -1,7 +1,7 @@
 // Guarda una copia del sitio para que abra aunque la señal esté mala.
 // Siempre intenta la red primero, así nunca muestra una versión vieja si hay conexión.
 // No toca nada de otros dominios: los envíos a Supabase pasan directo.
-var CACHE = "ferrepega-v1";
+var CACHE = "ferrepega-v2";
 var BASE = ["./", "index.html", "styles.css", "app.js", "config.js", "favicon.svg", "icono-192.png", "manifest.webmanifest"];
 
 self.addEventListener("install", function (e) {

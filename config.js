@@ -59,8 +59,8 @@ window.SITIO = {
     detalleDatos:
       "Responsable de tus datos: Ferrepega. Para verlos, corregirlos o borrarlos escribe BORRAR a nuestro WhatsApp. Los guardamos hasta 12 meses.",
     graciasPostulante:
-      "Quedaste inscrito. Si una ferretería busca a alguien como tú, te escribimos por WhatsApp.",
-    graciasFerreteria: "Recibimos tu solicitud. Te llamamos para conocer el cargo.",
+      "Quedaste inscrito. Si dejaste tu correo, te llega una confirmación. Si una ferretería busca a alguien como tú, te escribimos por WhatsApp.",
+    graciasFerreteria: "Recibimos tu solicitud y te enviamos una confirmación a tu correo. Te llamamos para conocer el cargo.",
   },
 
   // Comunas sugeridas en el formulario (se puede escribir cualquier otra).

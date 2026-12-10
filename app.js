@@ -334,6 +334,10 @@
     var tel = normalizarTelefono(f.telefono.value);
     marcar(f.telefono, !tel);
     if (!tel) { f.telefono.focus(); return error(f, "El teléfono debe tener 9 dígitos, por ejemplo 9 1234 5678."); }
+    var correoF = f.correo.value.trim().toLowerCase();
+    var correoFMalo = !/^[^@\s]+@[^@\s]+\.[a-z]{2,}$/.test(correoF);
+    marcar(f.correo, correoFMalo);
+    if (correoFMalo) { f.correo.focus(); return error(f, "Revisa el correo, por ejemplo nombre@ferreteria.cl."); }
     if (f.sitio.value) return gracias(S.textos.graciasFerreteria);
     if (!configurado()) return error(f, "El formulario todavía no está conectado.");
 
@@ -344,6 +348,7 @@
       comuna: f.comuna.value.trim(),
       cargo: f.cargo.value,
       detalles: f.detalles.value.trim() || null,
+      correo: correoF,
     };
     bloquear(f, true, "Enviando…");
     insertar("solicitudes_ferreterias", fila)

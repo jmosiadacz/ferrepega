@@ -7,6 +7,12 @@
 //   AVISO_PARA       correo que recibe los avisos
 //   AVISO_DESDE      remitente verificado en Resend, ej. "Ferrepega <avisos@ferrepega.cl>"
 //   WEBHOOK_SECRETO  texto largo al azar; el webhook lo manda en la cabecera x-webhook-secreto
+//   RESPUESTA_DESDE  remitente de la respuesta al inscrito, ej. "Ferrepega <contacto@ferrepega.cl>"
+//   RESPONDER_A      correo que recibe las respuestas del inscrito, ej. contacto@ferrepega.cl
+//   WHATSAPP_VISIBLE número que se muestra en la respuesta, ej. "+56 9 5528 4862"
+//
+// Además del aviso interno, si el registro trae correo se le envía al inscrito
+// una respuesta automática de agradecimiento (pedido de JOSE, 10 dic 2026).
 // SUPABASE_URL y SUPABASE_SERVICE_ROLE_KEY las pone Supabase solo.
 
 const env = (k: string) => Deno.env.get(k) ?? "";
@@ -35,6 +41,54 @@ async function enlaceCv(ruta: string): Promise<string | null> {
 
 function waLink(tel: string) {
   return `https://wa.me/${tel.replace(/\D/g, "")}`;
+}
+
+async function enviar(correo: Record<string, unknown>): Promise<boolean> {
+  const r = await fetch("https://api.resend.com/emails", {
+    method: "POST",
+    headers: { Authorization: `Bearer ${env("RESEND_API_KEY")}`, "Content-Type": "application/json" },
+    body: JSON.stringify(correo),
+  });
+  if (!r.ok) console.error("Resend", r.status, await r.text());
+  return r.ok;
+}
+
+const primerNombre = (n: unknown) => String(n ?? "").trim().split(/\s+/)[0] || "";
+
+function telVisible(t: unknown) {
+  const n = String(t ?? "").replace(/^\+56/, "");
+  return n.length === 9 ? `+56 ${n[0]} ${n.slice(1, 5)} ${n.slice(5)}` : String(t ?? "");
+}
+
+// Respuesta automática al inscrito. Textos aprobados por JOSE el 10 dic 2026.
+function respuesta(table: string, r: Record<string, unknown>) {
+  const correo = String(r.correo ?? "").trim();
+  if (!/^[^@\s]+@[^@\s]+\.[a-z]{2,}$/i.test(correo)) return null;
+  const wa = env("WHATSAPP_VISIBLE") || "+56 9 5528 4862";
+  let asunto: string, parrafos: string[];
+  if (table === "postulantes") {
+    const nombre = primerNombre(r.nombre);
+    asunto = `Gracias por postular, ${nombre}`;
+    parrafos = [
+      `Hola ${nombre}:`,
+      `Gracias por la confianza al inscribirte en Ferrepega para el cargo de ${r.cargo}. Nuestro equipo ya está trabajando en tu postulación.`,
+      `Cuando aparezca una ferretería que calce con tu perfil, te escribimos por WhatsApp al ${telVisible(r.telefono)}. Guarda nuestro número, ${wa}, para que reconozcas el mensaje.`,
+    ];
+  } else if (table === "solicitudes_ferreterias") {
+    const nombre = primerNombre(r.contacto);
+    asunto = `Recibimos tu búsqueda de ${r.cargo}`;
+    parrafos = [
+      `Hola ${nombre}:`,
+      `Gracias por la confianza al inscribir a ${r.ferreteria} en Ferrepega. Nuestro equipo ya está trabajando en tu solicitud de ${r.cargo} en ${r.comuna}.`,
+      `Te vamos a contactar por WhatsApp al ${telVisible(r.telefono)} para afinar el perfil y después enviarte candidatos revisados.`,
+    ];
+  } else return null;
+  const firma = "Equipo Ferrepega · ferrepega.cl";
+  const html = `<div style="font-family:system-ui,sans-serif;font-size:16px;line-height:1.5;color:#1c1a16;max-width:560px">
+    ${parrafos.map((p) => `<p style="margin:0 0 14px">${esc(p)}</p>`).join("")}
+    <p style="margin:20px 0 0;color:#5d574d">Equipo Ferrepega · <a href="https://ferrepega.cl" style="color:#1c1a16">ferrepega.cl</a></p>
+  </div>`;
+  return { asunto, html, texto: [...parrafos, firma].join("\n\n") };
 }
 
 Deno.serve(async (req) => {
@@ -86,14 +140,20 @@ Deno.serve(async (req) => {
     <p><a href="${esc(waLink(r.telefono))}">Abrir chat de WhatsApp</a></p>
   </div>`;
 
-  const envio = await fetch("https://api.resend.com/emails", {
-    method: "POST",
-    headers: { Authorization: `Bearer ${env("RESEND_API_KEY")}`, "Content-Type": "application/json" },
-    body: JSON.stringify({ from: env("AVISO_DESDE"), to: [env("AVISO_PARA")], subject: asunto, html }),
-  });
-  if (!envio.ok) {
-    console.error("Resend", envio.status, await envio.text());
-    return new Response("Fallo el envío", { status: 502 });
+  const aviso = await enviar({ from: env("AVISO_DESDE"), to: [env("AVISO_PARA")], subject: asunto, html });
+
+  let respuestaOk = true;
+  const resp = respuesta(table, r);
+  if (resp) {
+    respuestaOk = await enviar({
+      from: env("RESPUESTA_DESDE") || env("AVISO_DESDE"),
+      to: [r.correo],
+      reply_to: env("RESPONDER_A") || undefined,
+      subject: resp.asunto,
+      html: resp.html,
+      text: resp.texto,
+    });
   }
+  if (!aviso || !respuestaOk) return new Response("Fallo un envío", { status: 502 });
   return new Response("OK", { status: 200 });
 });

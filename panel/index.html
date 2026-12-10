@@ -47,14 +47,19 @@
     <!-- Entrar -->
     <section class="pn-entrar" id="v-entrar" hidden>
       <h1>Panel de postulaciones</h1>
-      <p>Escribe tu correo y te mandamos un enlace para entrar. Sin claves que recordar.</p>
+      <p>Entra con tu correo y tu contraseña.</p>
       <form id="f-entrar" class="pn-form" novalidate>
         <div class="campo">
           <label for="e-correo">Correo</label>
-          <input id="e-correo" name="correo" type="email" autocomplete="email" inputmode="email" required>
+          <input id="e-correo" name="correo" type="email" autocomplete="username" inputmode="email" required>
         </div>
-        <button class="btn btn-negro" type="submit">Enviarme el enlace</button>
+        <div class="campo">
+          <label for="e-clave">Contraseña</label>
+          <input id="e-clave" name="clave" type="password" autocomplete="current-password" required>
+        </div>
+        <button class="btn btn-negro" type="submit">Entrar</button>
         <p class="pn-msg" id="entrar-msg" role="status" aria-live="polite"></p>
+        <button type="button" class="pn-link pn-link-chico" id="btn-enlace">¿No tienes contraseña o la olvidaste? Recibe un enlace en tu correo</button>
       </form>
     </section>
 
@@ -74,9 +79,30 @@
         </div>
         <div class="pn-acciones">
           <button type="button" class="pn-link" id="btn-recargar">Actualizar</button>
+          <button type="button" class="pn-link" id="btn-clave">Contraseña</button>
           <button type="button" class="pn-link" data-salir>Salir</button>
         </div>
       </div>
+
+      <form class="pn-clave" id="f-clave" novalidate hidden>
+        <h2 id="clave-titulo">Cambiar contraseña</h2>
+        <p id="clave-ayuda">Usa al menos 10 caracteres, con letras y números. Una frase corta es fácil de recordar y difícil de adivinar.</p>
+        <div class="pn-clave-campos">
+          <div class="campo">
+            <label for="c-nueva">Nueva contraseña</label>
+            <input id="c-nueva" type="password" autocomplete="new-password" minlength="10" required>
+          </div>
+          <div class="campo">
+            <label for="c-repite">Repítela</label>
+            <input id="c-repite" type="password" autocomplete="new-password" minlength="10" required>
+          </div>
+        </div>
+        <div class="pn-botones">
+          <button class="pn-boton es-wa" type="submit">Guardar contraseña</button>
+          <button class="pn-boton" type="button" id="btn-clave-cerrar">Cancelar</button>
+        </div>
+        <p class="pn-msg" id="clave-msg" role="status" aria-live="polite"></p>
+      </form>
 
       <!-- Postulaciones -->
       <div id="s-post" role="tabpanel" aria-labelledby="t-post">

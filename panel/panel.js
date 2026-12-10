@@ -123,27 +123,80 @@
   }
   $$("[data-salir]").forEach(function (b) { b.addEventListener("click", function () { salir(false); }); });
 
-  // ---------- Entrar ----------
+  // ---------- Entrar con correo y contraseña ----------
+  function avisar(m, texto, error) { m.classList.toggle("es-error", !!error); m.textContent = texto; }
+  function correoValido(c) { return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(c); }
   $("#f-entrar").addEventListener("submit", function (ev) {
     ev.preventDefault();
-    var correo = $("#e-correo").value.trim().toLowerCase();
+    var correo = $("#e-correo").value.trim().toLowerCase(), clave = $("#e-clave").value;
     var msg = $("#entrar-msg");
-    msg.classList.remove("es-error");
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(correo)) { msg.classList.add("es-error"); msg.textContent = "Escribe un correo válido."; return; }
-    var b = $("#f-entrar button"); b.disabled = true; msg.textContent = "Enviando…";
+    if (!correoValido(correo)) return avisar(msg, "Escribe un correo válido.", true);
+    if (!clave) return avisar(msg, "Escribe tu contraseña.", true);
+    var b = $("#f-entrar button[type=submit]"); b.disabled = true; avisar(msg, "Entrando…");
+    try { localStorage.setItem("fp-panel-correo", correo); } catch (e) {}
+    auth("token?grant_type=password", { email: correo, password: clave })
+      .then(function (r) {
+        return r.json().catch(function () { return {}; }).then(function (d) {
+          if (r.ok) { $("#e-clave").value = ""; avisar(msg, ""); guardarSesion(desdeRespuesta(d)); return entrarAlPanel(); }
+          if (r.status === 429) return avisar(msg, "Demasiados intentos seguidos. Espera unos minutos y vuelve a intentar.", true);
+          if (r.status === 400) return avisar(msg, "Correo o contraseña incorrectos. Si nunca creaste contraseña, pide el enlace por correo.", true);
+          avisar(msg, "No pudimos entrar (" + (d.msg || d.error_description || r.status) + ").", true);
+        });
+      })
+      .catch(function () { avisar(msg, "Sin conexión. Inténtalo de nuevo.", true); })
+      .then(function () { b.disabled = false; });
+  });
+
+  // Respaldo: enlace de un solo uso al correo (sirve para crear o recuperar la contraseña).
+  $("#btn-enlace").addEventListener("click", function () {
+    var correo = $("#e-correo").value.trim().toLowerCase(), msg = $("#entrar-msg"), b = this;
+    if (!correoValido(correo)) { $("#e-correo").focus(); return avisar(msg, "Escribe tu correo arriba y vuelve a tocar el enlace.", true); }
+    b.disabled = true; avisar(msg, "Enviando…");
     try { localStorage.setItem("fp-panel-correo", correo); } catch (e) {}
     var vuelta = location.origin + location.pathname;
     auth("otp?redirect_to=" + encodeURIComponent(vuelta), { email: correo, create_user: false })
       .then(function (r) {
-        if (r.ok) { msg.textContent = "Listo. Revisa tu correo y abre el enlace desde este mismo equipo. Puede tardar un minuto."; return; }
-        return r.json().catch(function () { return {}; }).then(function (d) {
-          msg.classList.add("es-error");
-          if (r.status === 429) msg.textContent = "Pediste varios enlaces seguidos. Espera unos minutos y vuelve a intentar.";
-          else if (r.status === 422 || r.status === 400) msg.textContent = "Ese correo no tiene acceso al panel.";
-          else msg.textContent = "No pudimos enviar el enlace (" + (d.msg || d.error_description || r.status) + ").";
-        });
+        if (r.ok) return avisar(msg, "Listo. Revisa tu correo y abre el enlace desde este mismo equipo. Al entrar podrás crear tu contraseña.");
+        if (r.status === 429) return avisar(msg, "Pediste varios enlaces seguidos. Espera unos minutos y vuelve a intentar.", true);
+        if (r.status === 422 || r.status === 400) return avisar(msg, "Ese correo no tiene acceso al panel.", true);
+        avisar(msg, "No pudimos enviar el enlace (" + r.status + ").", true);
       })
-      .catch(function () { msg.classList.add("es-error"); msg.textContent = "Sin conexión. Inténtalo de nuevo."; })
+      .catch(function () { avisar(msg, "Sin conexión. Inténtalo de nuevo.", true); })
+      .then(function () { b.disabled = false; });
+  });
+
+  // ---------- Crear o cambiar la contraseña ----------
+  function abrirClave(primeraVez) {
+    var f = $("#f-clave");
+    $("#clave-titulo").textContent = primeraVez ? "Crea tu contraseña" : "Cambiar contraseña";
+    avisar($("#clave-msg"), primeraVez ? "Así la próxima vez entras con correo y contraseña, sin esperar el enlace." : "");
+    $("#c-nueva").value = ""; $("#c-repite").value = "";
+    f.hidden = false; $("#c-nueva").focus();
+  }
+  function cerrarClave() { $("#f-clave").hidden = true; }
+  $("#btn-clave").addEventListener("click", function () { if ($("#f-clave").hidden) abrirClave(false); else cerrarClave(); });
+  $("#btn-clave-cerrar").addEventListener("click", cerrarClave);
+  $("#f-clave").addEventListener("submit", function (ev) {
+    ev.preventDefault();
+    var n = $("#c-nueva").value, r2 = $("#c-repite").value, msg = $("#clave-msg");
+    if (n.length < 10 || !/[a-zA-ZñÑ]/.test(n) || !/[0-9]/.test(n)) return avisar(msg, "Usa al menos 10 caracteres, con letras y números.", true);
+    if (n !== r2) return avisar(msg, "Las dos contraseñas no coinciden.", true);
+    var b = $("#f-clave button[type=submit]"); b.disabled = true; avisar(msg, "Guardando…");
+    tokenVigente().then(function (tok) {
+      return fetch(S.supabaseUrl + "/auth/v1/user", {
+        method: "PUT",
+        headers: { apikey: S.supabaseAnonKey, Authorization: "Bearer " + tok, "Content-Type": "application/json" },
+        body: JSON.stringify({ password: n }),
+      });
+    }).then(function (r) {
+      return r.json().catch(function () { return {}; }).then(function (d) {
+        if (r.ok) { cerrarClave(); toast("Contraseña guardada. La próxima vez entra con tu correo y esta contraseña."); return; }
+        var t = d.msg || d.error_description || d.message || "", c = d.error_code || "";
+        if (c === "same_password" || /same|different/i.test(t)) return avisar(msg, "Esa ya es tu contraseña actual. Elige otra.", true);
+        if (c === "weak_password" || /weak|short|characters/i.test(t)) return avisar(msg, "Contraseña muy débil. Usa al menos 10 caracteres, con letras y números.", true);
+        avisar(msg, "No se pudo guardar (" + (t || r.status) + ").", true);
+      });
+    }).catch(function (e) { avisar(msg, e.message, true); })
       .then(function () { b.disabled = false; });
   });
 
@@ -440,10 +493,12 @@
   if (retorno && retorno.error) {
     ver("#v-entrar");
     var m = $("#entrar-msg"); m.classList.add("es-error");
-    m.textContent = "El enlace no sirvió (" + retorno.error + "). Pide uno nuevo; cada enlace se usa una sola vez y vence en 15 minutos.";
+    m.textContent = "El enlace no sirvió (" + retorno.error + "). Entra con tu contraseña o pide un enlace nuevo; cada enlace se usa una sola vez y vence en 15 minutos.";
   } else {
     if (retorno) guardarSesion(retorno); else sesion = leerSesion();
     if (!sesion) ver("#v-entrar");
-    else entrarAlPanel().catch(function (e) { ver("#v-entrar"); toast(e.message, true); });
+    else entrarAlPanel()
+      .then(function () { if (retorno && !$("#v-panel").hidden) abrirClave(true); })
+      .catch(function (e) { ver("#v-entrar"); toast(e.message, true); });
   }
 })();

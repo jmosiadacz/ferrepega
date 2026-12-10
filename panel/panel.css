@@ -84,3 +84,14 @@
 }
 .pn-toast.es-error { background: var(--error); color: #fff; }
 .pn-audio { display: block; width: 100%; max-width: 480px; margin-top: 10px; }
+.pn-link-chico { font-size: .92rem; font-weight: 600; text-align: left; }
+.pn-clave { background: var(--superficie); border: 2px solid var(--tinta); border-radius: 12px; padding: 18px; margin: 0 0 18px; display: grid; gap: 12px; }
+.pn-clave h2 { font-size: 1.25rem; margin: 0; }
+.pn-clave p { margin: 0; color: var(--suave); }
+.pn-clave .pn-msg { color: var(--tinta); }
+.pn-clave-campos { display: grid; gap: 12px; }
+@media (min-width: 640px) { .pn-clave-campos { grid-template-columns: 1fr 1fr; } }
+.pn-clave input { min-height: 48px; padding: 10px 12px; font-size: 1rem; }
+.pn-entrar .pn-msg { margin: 0; color: var(--tinta); }
+.pn-entrar .pn-msg:empty { min-height: 0; margin-top: -16px; }
+.pn-clave .pn-msg.es-error, .pn-entrar .pn-msg.es-error { color: var(--error); }

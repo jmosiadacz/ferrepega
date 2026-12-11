@@ -25,9 +25,9 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&display=swap">
-  <link rel="stylesheet" href="styles.css?v=20261210">
-  <script src="config.js?v=20261210"></script>
-  <script src="app.js?v=20261210" defer></script>
+  <link rel="stylesheet" href="styles.css?v=20261210b">
+  <script src="config.js?v=20261210b"></script>
+  <script src="app.js?v=20261210b" defer></script>
 </head>
 <body>
   <header class="barra">
@@ -199,6 +199,10 @@
             <div class="campo" id="p-cargo-otro-c" hidden>
               <label for="p-cargo-otro">¿Cuál?</label>
               <input id="p-cargo-otro" name="cargo_otro" maxlength="60">
+            </div>
+            <div class="campo">
+              <label for="p-fuente">¿Dónde nos viste? <span class="opcional">(opcional)</span></label>
+              <select id="p-fuente" name="donde_nos_vio"><option value="">Elige una opción</option></select>
             </div>
 
             <details class="mas-datos" id="p-mas">

@@ -1,5 +1,6 @@
-// Envía por correo la ficha completa de un postulante (datos, CV y audio adjuntos)
-// a la dirección que escriba un administrador en el panel. Pedido de JOSE, 11 dic 2026.
+// Presenta un candidato a una ferretería por correo: carta de Ferrepega dirigida a la
+// ferretería solicitante, con los datos, el CV y el audio adjuntos. Se dispara desde
+// el botón "Enviar a" del panel. Pedido de JOSE, 11 dic 2026.
 //
 // Solo responde a sesiones del panel cuyo correo esté en public.administradores
 // (se comprueba con la función es_admin usando el token de quien llama).
@@ -65,19 +66,30 @@ Deno.serve(async (req) => {
   });
   if (!adm.ok || (await adm.json()) !== true) return responder(req, 403, { error: "Sin permiso" });
 
-  let datos: { postulante_id?: string; para?: string; incluir_contacto?: boolean; nota?: string };
+  let datos: { postulante_id?: string; solicitud_id?: string; ferreteria?: string; para?: string; incluir_contacto?: boolean; nota?: string };
   try { datos = await req.json(); } catch { return responder(req, 400, { error: "Datos inválidos" }); }
   const para = String(datos.para ?? "").trim().toLowerCase();
   if (!correoValido(para)) return responder(req, 400, { error: "Correo de destino inválido" });
   if (!/^[0-9a-f-]{36}$/.test(String(datos.postulante_id ?? ""))) return responder(req, 400, { error: "Postulante inválido" });
   const nota = String(datos.nota ?? "").trim().slice(0, 1000);
 
-  const rp = await fetch(
-    `${env("SUPABASE_URL")}/rest/v1/postulantes?id=eq.${datos.postulante_id}&select=*`,
-    { headers: { Authorization: `Bearer ${env("SUPABASE_SERVICE_ROLE_KEY")}`, apikey: env("SUPABASE_SERVICE_ROLE_KEY") } },
-  );
-  const p = rp.ok ? (await rp.json())[0] : null;
+  const leer = async (tabla: string, id: string) => {
+    const r = await fetch(`${env("SUPABASE_URL")}/rest/v1/${tabla}?id=eq.${id}&select=*`, {
+      headers: { Authorization: `Bearer ${env("SUPABASE_SERVICE_ROLE_KEY")}`, apikey: env("SUPABASE_SERVICE_ROLE_KEY") },
+    });
+    return r.ok ? (await r.json())[0] ?? null : null;
+  };
+  const p = await leer("postulantes", String(datos.postulante_id));
   if (!p) return responder(req, 404, { error: "No se encontró el postulante" });
+  let sol: Record<string, unknown> | null = null;
+  if (datos.solicitud_id) {
+    if (!/^[0-9a-f-]{36}$/.test(String(datos.solicitud_id))) return responder(req, 400, { error: "Solicitud inválida" });
+    sol = await leer("solicitudes_ferreterias", String(datos.solicitud_id));
+  }
+  const ferreteria = String(sol?.ferreteria ?? datos.ferreteria ?? "").trim().slice(0, 120);
+  const contacto = String(sol?.contacto ?? "").trim().split(/\s+/)[0] ?? "";
+  const cargoBuscado = String(sol?.cargo ?? p.cargo);
+  const wa = env("WHATSAPP_VISIBLE") || "+56 9 5528 4862";
 
   const filas: [string, unknown][] = [
     ["Nombre", p.nombre],
@@ -105,19 +117,37 @@ Deno.serve(async (req) => {
     adjuntos.push({ filename: `${prefijo} ${base}.${ruta.split(".").pop()}`, content: base64(b) });
   }
 
-  const asunto = `Postulante ${p.cargo}: ${p.nombre}`;
-  const lista = adjuntos.length ? "Adjuntamos " + adjuntos.map((a) => a.filename.startsWith("CV") ? "su currículum" : "su audio de presentación").join(" y ") + "." : "";
-  const html = `<div style="font-family:system-ui,sans-serif;font-size:15px;line-height:1.5;color:#1c1a16;max-width:600px">
-    <p style="margin:0 0 14px">Hola:</p>
-    <p style="margin:0 0 14px">Te compartimos los antecedentes de <b>${esc(p.nombre)}</b>, postulante a ${esc(p.cargo)} en Ferrepega. ${esc(lista)}</p>
+  const primer = String(p.nombre).trim().split(/\s+/)[0];
+  const tieneCv = adjuntos.some((a) => a.filename.startsWith("CV"));
+  const tieneAudio = adjuntos.some((a) => a.filename.startsWith("Audio"));
+  const asunto = `Ferrepega te presenta a ${p.nombre} para ${cargoBuscado}`;
+  const parrafos: string[] = [
+    contacto ? `Hola ${contacto}:` : "Hola:",
+    `Gracias por confiar en Ferrepega${ferreteria ? " para la búsqueda de " + ferreteria : ""}. ` +
+      `Te presentamos a ${p.nombre}, candidato a ${cargoBuscado} que nuestro equipo ya revisó y que calza con lo que buscas.`,
+  ];
+  const cierre: string[] = [];
+  if (tieneCv || tieneAudio) {
+    cierre.push("Adjuntamos " + [tieneCv ? "su currículum" : "", tieneAudio ? `un audio de presentación de un minuto, para que escuches a ${primer} antes de la entrevista` : ""].filter(Boolean).join(" y ") + ".");
+  }
+  cierre.push(`Si te interesa, responde este correo o escríbenos por WhatsApp al ${wa} y coordinamos la entrevista.`);
+
+  const P = (t: string) => `<p style="margin:0 0 14px">${esc(t)}</p>`;
+  const html = `<div style="font-family:system-ui,sans-serif;font-size:15px;line-height:1.55;color:#1c1a16;max-width:600px">
+    <div style="background:#ffc61a;padding:12px 16px;border-radius:8px 8px 0 0;font-weight:900;letter-spacing:.04em;font-size:18px">FERREPEGA</div>
+    <div style="border:2px solid #ffc61a;border-top:0;border-radius:0 0 8px 8px;padding:18px 16px">
+    ${parrafos.map(P).join("")}
     ${nota ? `<p style="margin:0 0 14px;padding:10px 12px;background:#f4efe4;border-radius:8px">${esc(nota).replace(/\n/g, "<br>")}</p>` : ""}
-    <table style="border-collapse:collapse;margin:0 0 14px">${visibles.map(([k, v]) =>
+    <p style="margin:0 0 6px;font-weight:700">Antecedentes de ${esc(primer)}</p>
+    <table style="border-collapse:collapse;margin:0 0 16px">${visibles.map(([k, v]) =>
       `<tr><td style="padding:5px 14px 5px 0;color:#5d574d;vertical-align:top">${esc(k)}</td><td style="padding:5px 0"><b>${esc(v)}</b></td></tr>`).join("")}</table>
-    <p style="margin:20px 0 0;color:#5d574d">Equipo Ferrepega · <a href="https://ferrepega.cl" style="color:#1c1a16">ferrepega.cl</a></p>
+    ${cierre.map(P).join("")}
+    <p style="margin:20px 0 0">Saludos,<br><b>Equipo Ferrepega</b><br><a href="https://ferrepega.cl" style="color:#1c1a16">ferrepega.cl</a> · ${esc(wa)}</p>
+    </div>
   </div>`;
   const texto = [
-    "Hola:", `Te compartimos los antecedentes de ${p.nombre}, postulante a ${p.cargo} en Ferrepega. ${lista}`,
-    ...(nota ? [nota] : []), visibles.map(([k, v]) => `${k}: ${v}`).join("\n"), "Equipo Ferrepega · ferrepega.cl",
+    ...parrafos, ...(nota ? [nota] : []), `Antecedentes de ${primer}:`, visibles.map(([k, v]) => `${k}: ${v}`).join("\n"),
+    ...cierre, `Saludos,\nEquipo Ferrepega\nferrepega.cl · ${wa}`,
   ].join("\n\n");
 
   const envio = await fetch("https://api.resend.com/emails", {

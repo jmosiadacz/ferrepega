@@ -384,8 +384,24 @@
     var aviso = el("p", { clase: "pn-reenviar-ayuda" });
     var chk = el("input", { type: "checkbox", id: uid + "-c" });
     var mail = el("input", { id: uid + "-m", type: "email", inputmode: "email", placeholder: "nombre@ferreteria.cl", autocomplete: "email" });
-    var nota = el("textarea", { id: uid + "-n", rows: "2", maxlength: "1000", placeholder: "Ej.: Te recomiendo a Rafael, tiene licencia A4 y vive cerca." });
-    var bEnviar = el("button", { type: "button", clase: "pn-boton es-principal", texto: "Enviar correo" });
+    var ferr = el("input", { id: uid + "-f", maxlength: "120", placeholder: "Ej.: Ferretería El Metro" });
+    var selSol = el("select", { id: uid + "-s" });
+    // Primero las solicitudes del mismo cargo y abiertas.
+    var sols = datos.sol.filter(function (x) { return x.estado !== "cerrada" && x.estado !== "descartada"; })
+      .sort(function (a, b) { return (b.cargo === p.cargo) - (a.cargo === p.cargo) || (a.creado < b.creado ? 1 : -1); });
+    selSol.appendChild(el("option", { value: "", texto: sols.length ? "Elige la ferretería que pidió personal" : "No hay solicitudes abiertas" }));
+    sols.forEach(function (x) { selSol.appendChild(el("option", { value: x.id, texto: x.ferreteria + " · " + x.cargo + " · " + x.comuna })); });
+    selSol.appendChild(el("option", { value: "otra", texto: "Otra ferretería (escribir a mano)" }));
+    var campoFerr = el("div", { clase: "campo", hidden: "" }, [el("label", { for: ferr.id, texto: "Nombre de la ferretería" }), ferr]);
+    selSol.addEventListener("change", function () {
+      var x = sols.filter(function (y) { return y.id === selSol.value; })[0];
+      campoFerr.hidden = selSol.value !== "otra";
+      if (x) mail.value = x.correo || "";
+      if (x && !x.correo) { msgCorreo.classList.add("es-error"); msgCorreo.textContent = x.ferreteria + " no dejó correo. Escríbelo a mano."; }
+      else { msgCorreo.classList.remove("es-error"); msgCorreo.textContent = ""; }
+    });
+    var nota = el("textarea", { id: uid + "-n", rows: "2", maxlength: "1000", placeholder: "Ej.: Tiene licencia A4 y vive a 10 minutos del local." });
+    var bEnviar = el("button", { type: "button", clase: "pn-boton es-principal", texto: "Enviar presentación" });
     var msgCorreo = el("p", { clase: "pn-reenviar-ayuda", role: "status", "aria-live": "polite" });
     var tel = el("input", { id: uid + "-t", type: "tel", inputmode: "tel", placeholder: "9 1234 5678", autocomplete: "off" });
     var bWa = el("a", { clase: "pn-boton es-wa", target: "_blank", rel: "noopener", texto: "Enviar por WhatsApp" });
@@ -400,7 +416,9 @@
     var adj = [p.cv_path ? "CV" : "", p.audio_path ? "audio" : ""].filter(Boolean).join(" y ");
     caja.appendChild(el("h4", { texto: "Enviar los antecedentes de " + p.nombre }));
     caja.appendChild(el("div", { clase: "pn-reenviar-bloque" }, [
-      el("h5", { texto: "Por correo" + (adj ? ", con " + adj + " adjuntos" : "") }),
+      el("h5", { texto: "Presentar a una ferretería por correo" + (adj ? ", con " + adj + " adjuntos" : "") }),
+      el("div", { clase: "campo" }, [el("label", { for: selSol.id, texto: "Ferretería solicitante" }), selSol]),
+      campoFerr,
       el("div", { clase: "campo" }, [el("label", { for: mail.id, texto: "Enviar a" }), mail]),
       el("div", { clase: "campo" }, [el("label", { for: nota.id, texto: "Mensaje (opcional)" }), nota]),
       el("label", { clase: "pn-check", for: chk.id }, [chk, " Incluir teléfono y correo del postulante"]),
@@ -423,14 +441,26 @@
         return fetch(S.supabaseUrl + "/functions/v1/enviar-ficha", {
           method: "POST",
           headers: { apikey: S.supabaseAnonKey, Authorization: "Bearer " + tok, "Content-Type": "application/json" },
-          body: JSON.stringify({ postulante_id: p.id, para: para, incluir_contacto: chk.checked, nota: nota.value }),
+          body: JSON.stringify({
+            postulante_id: p.id, para: para, incluir_contacto: chk.checked, nota: nota.value,
+            solicitud_id: selSol.value && selSol.value !== "otra" ? selSol.value : null,
+            ferreteria: selSol.value === "otra" ? ferr.value.trim() : null,
+          }),
         });
       }).then(function (r) {
         return r.json().catch(function () { return {}; }).then(function (d) {
           if (!r.ok) throw new Error(d.error || ("error " + r.status));
           var n = (d.adjuntos || []).length;
           msgCorreo.textContent = "Enviado a " + para + (n ? " con " + n + (n === 1 ? " adjunto." : " adjuntos.") : ".");
-          toast("Antecedentes enviados a " + para);
+          toast("Presentación enviada a " + para);
+          // Queda marcado como enviado a ferretería, si aún estaba en una etapa anterior.
+          if (p.estado === "nuevo" || p.estado === "contactado") {
+            var li = caja.parentElement;
+            guardar("postulantes", p, { estado: "presentado" }, li).then(function () {
+              var se = li.querySelector(".pn-estado-sel"); if (se) se.value = "presentado";
+              toast("Presentación enviada. Quedó como “Enviado a ferretería”.");
+            }).catch(function () {});
+          }
         });
       }).catch(function (e) { msgCorreo.classList.add("es-error"); msgCorreo.textContent = "No se pudo enviar: " + e.message; })
         .then(function () { bEnviar.disabled = false; });

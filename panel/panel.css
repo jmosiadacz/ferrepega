@@ -107,3 +107,7 @@
 .pn-check input { width: 20px; height: 20px; accent-color: var(--tinta); }
 .pn-boton[aria-disabled="true"] { opacity: .5; pointer-events: none; }
 .pn-boton.es-reenviar[aria-expanded="true"] { background: var(--tinta); color: var(--superficie); }
+.pn-reenviar-bloque { display: grid; gap: 10px; padding-top: 10px; border-top: 1px solid var(--borde); }
+.pn-reenviar-bloque h5 { margin: 0; font-size: .98rem; }
+.pn-reenviar textarea { min-height: 64px; padding: 8px 12px; font-size: 1rem; }
+.pn-boton.es-principal { background: var(--tinta); color: var(--superficie); }

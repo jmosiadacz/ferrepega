@@ -363,98 +363,109 @@
   }
 
   // ---------- Reenviar la ficha de un postulante ----------
-  // Arma un texto con los datos, y enlaces firmados de 7 días al audio y al CV,
-  // para mandarlo por WhatsApp o correo a una ferretería u otra persona.
-  var DIAS_ENLACE = 7;
+  // "Enviar a": por correo con CV y audio adjuntos (función enviar-ficha) o
+  // por WhatsApp con un texto simple. Pedido de JOSE, 11 dic 2026.
   var TIPOS_AUDIO = { webm: "audio/webm", ogg: "audio/ogg", m4a: "audio/mp4", aac: "audio/aac", mp3: "audio/mpeg", wav: "audio/wav" };
   function enlaceFirmado(bucket, ruta) {
-    return api("/storage/v1/object/sign/" + bucket + "/" + ruta, { method: "POST", body: { expiresIn: DIAS_ENLACE * 86400 } })
+    return api("/storage/v1/object/sign/" + bucket + "/" + ruta, { method: "POST", body: { expiresIn: 600 } })
       .then(function (d) { return S.supabaseUrl + "/storage/v1" + d.signedURL; });
   }
   function nombreArchivo(p, ext) {
     return ("audio-" + normal(p.nombre).replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") + "." + ext);
   }
-  function textoFicha(p, enlaces, conContacto) {
-    var l = ["Postulante Ferrepega", "", "Nombre: " + p.nombre, "Cargo: " + p.cargo];
-    if (p.comuna) l.push("Comuna: " + p.comuna);
-    if (p.anos_experiencia != null) l.push("Experiencia: " + p.anos_experiencia + (p.anos_experiencia === 1 ? " año" : " años"));
-    if (p.ultimo_trabajo) l.push("Último trabajo: " + p.ultimo_trabajo);
-    if (p.disponibilidad) l.push("Disponibilidad: " + p.disponibilidad);
-    if (p.sueldo_esperado) l.push("Sueldo líquido esperado: " + pesos(p.sueldo_esperado));
-    if (p.productos) l.push("Productos que conoce: " + p.productos);
-    if (p.licencia_clase) l.push("Licencia: " + p.licencia_clase + (p.licencia_vigente ? ", vigente" : ", no vigente"));
-    if (conContacto) {
-      l.push("Teléfono: " + telVisible(p.telefono));
-      if (p.correo) l.push("Correo: " + p.correo);
-    }
-    if (enlaces.audio) l.push("", "Audio de presentación: " + enlaces.audio);
-    if (enlaces.cv) { if (!enlaces.audio) l.push(""); l.push("Currículum: " + enlaces.cv); }
-    if (enlaces.audio || enlaces.cv) l.push("(Los enlaces duran " + DIAS_ENLACE + " días)");
-    l.push("", "Enviado desde Ferrepega · ferrepega.cl");
+  // Texto simple para WhatsApp (JOSE, 11 dic 2026): nombre, cargo y contactos.
+  function textoWhatsApp(p) {
+    var l = ["Postulante Ferrepega", "Nombre: " + p.nombre, "Cargo: " + p.cargo, "Teléfono: " + telVisible(p.telefono)];
+    if (p.correo) l.push("Correo: " + p.correo);
     return l.join("\n");
   }
   function armarReenvio(p, caja) {
     var uid = "rv-" + p.id;
-    var aviso = el("p", { clase: "pn-reenviar-ayuda", texto: "Preparando enlaces…" });
+    var aviso = el("p", { clase: "pn-reenviar-ayuda" });
     var chk = el("input", { type: "checkbox", id: uid + "-c" });
+    var mail = el("input", { id: uid + "-m", type: "email", inputmode: "email", placeholder: "nombre@ferreteria.cl", autocomplete: "email" });
+    var nota = el("textarea", { id: uid + "-n", rows: "2", maxlength: "1000", placeholder: "Ej.: Te recomiendo a Rafael, tiene licencia A4 y vive cerca." });
+    var bEnviar = el("button", { type: "button", clase: "pn-boton es-principal", texto: "Enviar correo" });
+    var msgCorreo = el("p", { clase: "pn-reenviar-ayuda", role: "status", "aria-live": "polite" });
     var tel = el("input", { id: uid + "-t", type: "tel", inputmode: "tel", placeholder: "9 1234 5678", autocomplete: "off" });
-    var mail = el("input", { id: uid + "-m", type: "email", inputmode: "email", placeholder: "nombre@ferreteria.cl", autocomplete: "off" });
     var bWa = el("a", { clase: "pn-boton es-wa", target: "_blank", rel: "noopener", texto: "Enviar por WhatsApp" });
-    var bMail = el("a", { clase: "pn-boton", texto: "Enviar por correo" });
     var bCopiar = el("button", { type: "button", clase: "pn-boton", texto: "Copiar texto" });
-    var acciones = el("div", { clase: "pn-botones" }, [bWa, bMail, bCopiar]);
+    var acciones = el("div", { clase: "pn-botones" }, [bWa, bCopiar]);
     var bAudio = null, bBajar = null, archivo = null;
     if (p.audio_path) {
       bAudio = el("button", { type: "button", clase: "pn-boton", texto: "Compartir archivo de audio", disabled: "" });
       bBajar = el("a", { clase: "pn-boton", texto: "Descargar audio", "aria-disabled": "true" });
       acciones.appendChild(bAudio); acciones.appendChild(bBajar);
     }
-    caja.appendChild(el("h4", { texto: "Reenviar la ficha de " + p.nombre.split(" ")[0] }));
-    caja.appendChild(el("div", { clase: "pn-reenviar-campos" }, [
-      el("div", { clase: "campo" }, [el("label", { for: tel.id, texto: "WhatsApp de destino (opcional)" }), tel]),
-      el("div", { clase: "campo" }, [el("label", { for: mail.id, texto: "Correo de destino (opcional)" }), mail]),
+    var adj = [p.cv_path ? "CV" : "", p.audio_path ? "audio" : ""].filter(Boolean).join(" y ");
+    caja.appendChild(el("h4", { texto: "Enviar los antecedentes de " + p.nombre }));
+    caja.appendChild(el("div", { clase: "pn-reenviar-bloque" }, [
+      el("h5", { texto: "Por correo" + (adj ? ", con " + adj + " adjuntos" : "") }),
+      el("div", { clase: "campo" }, [el("label", { for: mail.id, texto: "Enviar a" }), mail]),
+      el("div", { clase: "campo" }, [el("label", { for: nota.id, texto: "Mensaje (opcional)" }), nota]),
+      el("label", { clase: "pn-check", for: chk.id }, [chk, " Incluir teléfono y correo del postulante"]),
+      el("div", { clase: "pn-botones" }, [bEnviar]),
+      msgCorreo,
     ]));
-    caja.appendChild(el("label", { clase: "pn-check", for: chk.id }, [chk, " Incluir teléfono y correo del postulante"]));
-    caja.appendChild(acciones);
-    caja.appendChild(aviso);
-    var enlaces = {};
+    caja.appendChild(el("div", { clase: "pn-reenviar-bloque" }, [
+      el("h5", { texto: "Por WhatsApp: nombre, cargo y contacto" }),
+      el("div", { clase: "campo" }, [el("label", { for: tel.id, texto: "Número (opcional)" }), tel]),
+      acciones,
+      aviso,
+    ]));
 
+    bEnviar.addEventListener("click", function () {
+      var para = mail.value.trim().toLowerCase();
+      msgCorreo.classList.remove("es-error");
+      if (!correoValido(para)) { mail.focus(); msgCorreo.classList.add("es-error"); msgCorreo.textContent = "Escribe un correo válido."; return; }
+      bEnviar.disabled = true; msgCorreo.textContent = "Enviando…";
+      tokenVigente().then(function (tok) {
+        return fetch(S.supabaseUrl + "/functions/v1/enviar-ficha", {
+          method: "POST",
+          headers: { apikey: S.supabaseAnonKey, Authorization: "Bearer " + tok, "Content-Type": "application/json" },
+          body: JSON.stringify({ postulante_id: p.id, para: para, incluir_contacto: chk.checked, nota: nota.value }),
+        });
+      }).then(function (r) {
+        return r.json().catch(function () { return {}; }).then(function (d) {
+          if (!r.ok) throw new Error(d.error || ("error " + r.status));
+          var n = (d.adjuntos || []).length;
+          msgCorreo.textContent = "Enviado a " + para + (n ? " con " + n + (n === 1 ? " adjunto." : " adjuntos.") : ".");
+          toast("Antecedentes enviados a " + para);
+        });
+      }).catch(function (e) { msgCorreo.classList.add("es-error"); msgCorreo.textContent = "No se pudo enviar: " + e.message; })
+        .then(function () { bEnviar.disabled = false; });
+    });
     function actualizar() {
-      var texto = textoFicha(p, enlaces, chk.checked);
+      var texto = textoWhatsApp(p);
       var n = String(tel.value).replace(/\D/g, "");
       if (n.length === 9) n = "56" + n;
       bWa.href = "https://wa.me/" + (n.length >= 11 ? n : "") + "?text=" + encodeURIComponent(texto);
-      bMail.href = "mailto:" + encodeURIComponent(mail.value.trim()).replace(/%40/g, "@") +
-        "?subject=" + encodeURIComponent("Postulante " + p.cargo + ": " + p.nombre) + "&body=" + encodeURIComponent(texto);
       bCopiar.dataset.texto = texto;
     }
-    [chk, tel, mail].forEach(function (x) { x.addEventListener("input", actualizar); x.addEventListener("change", actualizar); });
+    tel.addEventListener("input", actualizar);
     bCopiar.addEventListener("click", function () {
       var t = bCopiar.dataset.texto || "";
       (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject())
         .then(function () { toast("Texto copiado"); }, function () { window.prompt("Copia el texto:", t); });
     });
     actualizar();
+    aviso.textContent = "Si no pones número, WhatsApp te deja elegir el contacto.";
 
-    var pedidos = [];
-    if (p.audio_path) pedidos.push(enlaceFirmado("audios", p.audio_path).then(function (u) { enlaces.audio = u; }));
-    if (p.cv_path) pedidos.push(enlaceFirmado("curriculums", p.cv_path).then(function (u) { enlaces.cv = u; }));
-    Promise.all(pedidos).then(function () {
-      actualizar();
-      aviso.textContent = pedidos.length
-        ? "El mensaje incluye " + (enlaces.audio && enlaces.cv ? "el audio y el CV" : enlaces.audio ? "el audio" : "el CV") + " como enlaces que duran " + DIAS_ENLACE + " días. Si no pones destino, WhatsApp te deja elegir el contacto."
-        : "Si no pones destino, WhatsApp te deja elegir el contacto.";
-      if (!enlaces.audio) return;
-      // Baja el audio ahora para poder compartir el archivo al tocar el botón.
+    // Baja el audio ahora para poder compartir o descargar el archivo al tocar el botón.
+    if (p.audio_path) {
       var ext = p.audio_path.split(".").pop();
-      return fetch(enlaces.audio).then(function (r) { if (!r.ok) throw new Error(r.status); return r.blob(); }).then(function (b) {
-        var nombre = nombreArchivo(p, ext);
-        bBajar.href = URL.createObjectURL(b); bBajar.download = nombre; bBajar.removeAttribute("aria-disabled");
-        try { archivo = new File([b], nombre, { type: TIPOS_AUDIO[ext] || b.type }); } catch (e) { archivo = null; }
-        if (archivo && navigator.canShare && navigator.canShare({ files: [archivo] })) bAudio.removeAttribute("disabled");
-        else bAudio.remove();
-      });
-    }).catch(function (e) { aviso.textContent = "No se pudieron preparar los enlaces (" + e.message + "). El texto sale sin ellos."; aviso.classList.add("es-error"); });
+      enlaceFirmado("audios", p.audio_path)
+        .then(function (u) { return fetch(u); })
+        .then(function (r) { if (!r.ok) throw new Error(r.status); return r.blob(); })
+        .then(function (b) {
+          var nombre = nombreArchivo(p, ext);
+          bBajar.href = URL.createObjectURL(b); bBajar.download = nombre; bBajar.removeAttribute("aria-disabled");
+          try { archivo = new File([b], nombre, { type: TIPOS_AUDIO[ext] || b.type }); } catch (e) { archivo = null; }
+          if (archivo && navigator.canShare && navigator.canShare({ files: [archivo] })) bAudio.removeAttribute("disabled");
+          else bAudio.remove();
+        })
+        .catch(function (e) { bAudio.remove(); bBajar.remove(); toast("No se pudo preparar el audio: " + e.message, true); });
+    }
 
     if (bAudio) bAudio.addEventListener("click", function () {
       if (!archivo) return;
@@ -511,7 +522,7 @@
       bcv.addEventListener("click", function () { abrirCv(p.cv_path, bcv); });
       botones.appendChild(bcv);
     }
-    var bre = el("button", { type: "button", clase: "pn-boton es-reenviar", "aria-expanded": "false", texto: "Reenviar ficha" });
+    var bre = el("button", { type: "button", clase: "pn-boton es-reenviar", "aria-expanded": "false", texto: "Enviar a…" });
     botones.appendChild(bre);
     li.appendChild(botones);
     var caja = el("div", { clase: "pn-reenviar", hidden: "" });

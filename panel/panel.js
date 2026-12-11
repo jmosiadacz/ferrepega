@@ -209,18 +209,24 @@
     ["nueva", "Nueva"], ["contactada", "Contactada"], ["con_candidatos", "Con candidatos"],
     ["cerrada", "Cerrada"], ["descartada", "Descartada"],
   ];
-  var datos = { post: [], sol: [] };
+  var datos = { post: [], sol: [], envios: {} };
   var filtro = { post: { estado: "", cargo: "", comuna: "", texto: "" }, sol: { estado: "" } };
 
   function cargar() {
     return Promise.all([
       api("/rest/v1/postulantes?select=*&order=creado.desc&limit=2000"),
       api("/rest/v1/solicitudes_ferreterias?select=*&order=creado.desc&limit=1000"),
+      // Historial de envíos a ferreterías (JOSE, 11 dic 2026). Si la tabla aún
+      // no existe, el panel sigue funcionando sin historial.
+      api("/rest/v1/envios_postulantes?select=*&order=creado.desc&limit=5000").catch(function () { return null; }),
     ]).then(function (r) {
       datos.post = r[0] || []; datos.sol = r[1] || [];
+      datos.envios = {};
+      (r[2] || []).forEach(function (e) { (datos.envios[e.postulante_id] = datos.envios[e.postulante_id] || []).push(e); });
       llenarFiltros(); pintar();
     });
   }
+  function enviosDe(p) { return datos.envios[p.id] || []; }
   $("#btn-recargar").addEventListener("click", function () {
     cargar().then(function () { toast("Actualizado"); }).catch(function (e) { toast(e.message, true); });
   });
@@ -453,6 +459,13 @@
           var n = (d.adjuntos || []).length;
           msgCorreo.textContent = "Enviado a " + para + (n ? " con " + n + (n === 1 ? " adjunto." : " adjuntos.") : ".");
           toast("Presentación enviada a " + para);
+          if (d.envio) {
+            (datos.envios[p.id] = datos.envios[p.id] || []).unshift(d.envio);
+            var h = caja.parentElement.querySelector(".pn-envios"); if (h) pintarEnvios(p, h);
+          } else if (d.registrado === false) {
+            msgCorreo.classList.add("es-error");
+            msgCorreo.textContent += " Ojo: el correo salió, pero no quedó guardado en el historial. Anótalo en Notas.";
+          }
           // Queda marcado como enviado a ferretería, si aún estaba en una etapa anterior.
           if (p.estado === "nuevo" || p.estado === "contactado") {
             var li = caja.parentElement;
@@ -504,6 +517,75 @@
     });
   }
 
+  // ---------- Historial de envíos a ferreterías ----------
+  // Muestra a qué ferretería y a qué correo se mandó cada postulante, cuándo, y
+  // si la ferretería lo contrató (seguimiento a los 7 días). JOSE, 11 dic 2026.
+  var DIAS_SEGUIMIENTO = 7;
+  function soloFecha(iso) { return new Date(iso).toLocaleDateString("es-CL", { day: "numeric", month: "short" }); }
+  function estadoSeguimiento(e) {
+    if (e.contratado === true) {
+      return "Contratado" + (e.sueldo_acordado ? " · sueldo " + pesos(e.sueldo_acordado) : "") +
+        (e.cobro_total ? " · cobrar " + pesos(e.cobro_total) + " (10 % + IVA)" : "") +
+        (e.confirmado_en ? " · confirmó " + (e.confirmado_por === "panel" ? "el equipo" : "la ferretería") + " el " + soloFecha(e.confirmado_en) : "");
+    }
+    if (e.contratado === false) return "No lo contrató" + (e.confirmado_en ? " (" + soloFecha(e.confirmado_en) + ")" : "");
+    if (e.canal !== "correo") return "Sin seguimiento automático";
+    if (e.seguimiento_enviado_en) return "Le preguntamos el " + soloFecha(e.seguimiento_enviado_en) + ", sin respuesta";
+    return "Le preguntaremos el " + soloFecha(new Date(new Date(e.creado).getTime() + DIAS_SEGUIMIENTO * 86400000).toISOString());
+  }
+  function marcarContratacion(p, e, contratado, cont) {
+    var sueldo = null;
+    if (contratado) {
+      var t = window.prompt("Sueldo bruto mensual acordado para " + p.nombre + " (en pesos):", "");
+      if (t === null) return;
+      sueldo = Number(String(t).replace(/\D/g, ""));
+      if (!sueldo || sueldo < 100000 || sueldo > 20000000) { toast("Escribe el sueldo en pesos, por ejemplo 650.000", true); return; }
+    }
+    var cambios = { contratado: contratado, sueldo_acordado: sueldo, confirmado_en: new Date().toISOString(), confirmado_por: "panel" };
+    api("/rest/v1/envios_postulantes?id=eq." + encodeURIComponent(e.id), { method: "PATCH", body: cambios, prefer: "return=representation" })
+      .then(function (filas) {
+        Object.keys((filas && filas[0]) || cambios).forEach(function (k) { e[k] = ((filas && filas[0]) || cambios)[k]; });
+        pintarEnvios(p, cont);
+        toast("Guardado");
+        if (contratado && p.estado !== "contratado") {
+          var li = cont.parentElement;
+          guardar("postulantes", p, { estado: "contratado" }, li).then(function () {
+            var se = li.querySelector(".pn-estado-sel"); if (se) se.value = "contratado";
+          }).catch(function () {});
+        }
+      })
+      .catch(function (err) { toast("No se guardó: " + err.message, true); });
+  }
+  function pintarEnvios(p, cont) {
+    cont.textContent = "";
+    var lista = enviosDe(p);
+    if (!lista.length) {
+      cont.hidden = p.estado !== "presentado";
+      if (!cont.hidden) cont.appendChild(el("p", { clase: "pn-envios-vacio", texto: "Marcado como enviado, sin registro de a qué ferretería." }));
+      return;
+    }
+    cont.hidden = false;
+    cont.appendChild(el("p", { clase: "pn-envios-titulo", texto: lista.length === 1 ? "Enviado a:" : "Enviado a (" + lista.length + "):" }));
+    var ul = el("ul", {});
+    lista.forEach(function (e) {
+      var quien = e.ferreteria || "Ferretería sin nombre";
+      var extra = [e.canal === "whatsapp" ? "WhatsApp " + e.para : e.para, fecha(e.creado)];
+      if (e.enviado_por) extra.push("por " + e.enviado_por);
+      var item = el("li", {}, [el("strong", { texto: quien }), " · " + extra.join(" · ")]);
+      var seg = el("div", { clase: "pn-envios-seg" + (e.contratado === true ? " es-contratado" : "") }, [estadoSeguimiento(e)]);
+      if (e.contratado === null || e.contratado === undefined) {
+        var bSi = el("button", { type: "button", clase: "pn-link", texto: "Marcar contratado" });
+        var bNo = el("button", { type: "button", clase: "pn-link", texto: "No lo contrató" });
+        bSi.addEventListener("click", function () { marcarContratacion(p, e, true, cont); });
+        bNo.addEventListener("click", function () { marcarContratacion(p, e, false, cont); });
+        seg.appendChild(el("span", { clase: "pn-envios-acciones" }, [bSi, bNo]));
+      }
+      item.appendChild(seg);
+      ul.appendChild(item);
+    });
+    cont.appendChild(ul);
+  }
+
   // ---------- Pintar postulaciones ----------
   function pintarEstadosPost() { botonesEstado($("#post-estados"), ESTADOS_POST, datos.post, filtro.post, pintarPost); $("#n-post").textContent = datos.post.filter(function (p) { return p.estado === "nuevo"; }).length; }
   function pintarPost() {
@@ -513,7 +595,8 @@
       if (f.estado && p.estado !== f.estado) return false;
       if (f.cargo && p.cargo !== f.cargo) return false;
       if (f.comuna && p.comuna !== f.comuna) return false;
-      if (f.texto && normal([p.nombre, p.telefono, p.correo, p.ultimo_trabajo, p.comuna, p.cargo, p.notas].join(" ")).indexOf(f.texto) < 0) return false;
+      var enviadoA = enviosDe(p).map(function (e) { return (e.ferreteria || "") + " " + e.para; }).join(" ");
+      if (f.texto && normal([p.nombre, p.telefono, p.correo, p.ultimo_trabajo, p.comuna, p.cargo, p.notas, enviadoA].join(" ")).indexOf(f.texto) < 0) return false;
       return true;
     });
     // En un cruce, primero los de la misma comuna.
@@ -535,6 +618,9 @@
       el("div", { clase: "pn-quien" }, [el("h3", { texto: p.nombre }), meta]),
       selectorEstado(ESTADOS_POST, p, "postulantes", li),
     ]));
+    var hist = el("div", { clase: "pn-envios" });
+    pintarEnvios(p, hist);
+    li.appendChild(hist);
 
     var saludo = "Hola " + p.nombre.split(" ")[0] + ", te escribo de Ferrepega por tu postulación a " + p.cargo + ".";
     var botones = el("div", { clase: "pn-botones" }, [
@@ -591,6 +677,7 @@
   function tarjetaSol(s) {
     var li = el("li", { clase: "pn-tarjeta" }); li.dataset.estado = s.estado;
     var calzan = datos.post.filter(function (p) { return p.cargo === s.cargo && p.estado !== "descartado" && p.estado !== "contratado"; }).length;
+    var enviados = datos.post.filter(function (p) { return enviosDe(p).some(function (e) { return e.solicitud_id === s.id; }); }).length;
     li.appendChild(el("div", { clase: "pn-fila" }, [
       el("div", { clase: "pn-quien" }, [
         el("h3", { texto: s.ferreteria }),
@@ -599,6 +686,7 @@
           el("span", { texto: s.comuna }),
           el("span", { texto: "Contacto: " + s.contacto }),
           el("span", { texto: fecha(s.creado) }),
+          enviados ? el("span", {}, [el("strong", { texto: "Postulantes enviados: " + enviados })]) : null,
         ]),
       ]),
       selectorEstado(ESTADOS_SOL, s, "solicitudes_ferreterias", li),

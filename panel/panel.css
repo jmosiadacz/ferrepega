@@ -95,3 +95,15 @@
 .pn-entrar .pn-msg { margin: 0; color: var(--tinta); }
 .pn-entrar .pn-msg:empty { min-height: 0; margin-top: -16px; }
 .pn-clave .pn-msg.es-error, .pn-entrar .pn-msg.es-error { color: var(--error); }
+.pn-reenviar { margin-top: 12px; padding: 14px; border: 2px dashed var(--borde); border-radius: 10px; background: var(--fondo-2); display: grid; gap: 10px; }
+.pn-reenviar h4 { margin: 0; font-size: 1.05rem; }
+.pn-reenviar .pn-botones { margin-top: 0; }
+.pn-reenviar-campos { display: grid; gap: 10px; }
+@media (min-width: 640px) { .pn-reenviar-campos { grid-template-columns: 1fr 1fr; } }
+.pn-reenviar input[type=tel], .pn-reenviar input[type=email] { min-height: 44px; padding: 8px 12px; font-size: 1rem; }
+.pn-reenviar-ayuda { margin: 0; color: var(--suave); font-size: .9rem; }
+.pn-reenviar-ayuda.es-error { color: var(--error); }
+.pn-check { display: flex; align-items: center; gap: 8px; font-weight: 600; cursor: pointer; }
+.pn-check input { width: 20px; height: 20px; accent-color: var(--tinta); }
+.pn-boton[aria-disabled="true"] { opacity: .5; pointer-events: none; }
+.pn-boton.es-reenviar[aria-expanded="true"] { background: var(--tinta); color: var(--superficie); }

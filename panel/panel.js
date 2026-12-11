@@ -362,6 +362,107 @@
       .then(function () { boton.disabled = false; });
   }
 
+  // ---------- Reenviar la ficha de un postulante ----------
+  // Arma un texto con los datos, y enlaces firmados de 7 días al audio y al CV,
+  // para mandarlo por WhatsApp o correo a una ferretería u otra persona.
+  var DIAS_ENLACE = 7;
+  var TIPOS_AUDIO = { webm: "audio/webm", ogg: "audio/ogg", m4a: "audio/mp4", aac: "audio/aac", mp3: "audio/mpeg", wav: "audio/wav" };
+  function enlaceFirmado(bucket, ruta) {
+    return api("/storage/v1/object/sign/" + bucket + "/" + ruta, { method: "POST", body: { expiresIn: DIAS_ENLACE * 86400 } })
+      .then(function (d) { return S.supabaseUrl + "/storage/v1" + d.signedURL; });
+  }
+  function nombreArchivo(p, ext) {
+    return ("audio-" + normal(p.nombre).replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") + "." + ext);
+  }
+  function textoFicha(p, enlaces, conContacto) {
+    var l = ["Postulante Ferrepega", "", "Nombre: " + p.nombre, "Cargo: " + p.cargo];
+    if (p.comuna) l.push("Comuna: " + p.comuna);
+    if (p.anos_experiencia != null) l.push("Experiencia: " + p.anos_experiencia + (p.anos_experiencia === 1 ? " año" : " años"));
+    if (p.ultimo_trabajo) l.push("Último trabajo: " + p.ultimo_trabajo);
+    if (p.disponibilidad) l.push("Disponibilidad: " + p.disponibilidad);
+    if (p.sueldo_esperado) l.push("Sueldo líquido esperado: " + pesos(p.sueldo_esperado));
+    if (p.productos) l.push("Productos que conoce: " + p.productos);
+    if (p.licencia_clase) l.push("Licencia: " + p.licencia_clase + (p.licencia_vigente ? ", vigente" : ", no vigente"));
+    if (conContacto) {
+      l.push("Teléfono: " + telVisible(p.telefono));
+      if (p.correo) l.push("Correo: " + p.correo);
+    }
+    if (enlaces.audio) l.push("", "Audio de presentación: " + enlaces.audio);
+    if (enlaces.cv) { if (!enlaces.audio) l.push(""); l.push("Currículum: " + enlaces.cv); }
+    if (enlaces.audio || enlaces.cv) l.push("(Los enlaces duran " + DIAS_ENLACE + " días)");
+    l.push("", "Enviado desde Ferrepega · ferrepega.cl");
+    return l.join("\n");
+  }
+  function armarReenvio(p, caja) {
+    var uid = "rv-" + p.id;
+    var aviso = el("p", { clase: "pn-reenviar-ayuda", texto: "Preparando enlaces…" });
+    var chk = el("input", { type: "checkbox", id: uid + "-c" });
+    var tel = el("input", { id: uid + "-t", type: "tel", inputmode: "tel", placeholder: "9 1234 5678", autocomplete: "off" });
+    var mail = el("input", { id: uid + "-m", type: "email", inputmode: "email", placeholder: "nombre@ferreteria.cl", autocomplete: "off" });
+    var bWa = el("a", { clase: "pn-boton es-wa", target: "_blank", rel: "noopener", texto: "Enviar por WhatsApp" });
+    var bMail = el("a", { clase: "pn-boton", texto: "Enviar por correo" });
+    var bCopiar = el("button", { type: "button", clase: "pn-boton", texto: "Copiar texto" });
+    var acciones = el("div", { clase: "pn-botones" }, [bWa, bMail, bCopiar]);
+    var bAudio = null, bBajar = null, archivo = null;
+    if (p.audio_path) {
+      bAudio = el("button", { type: "button", clase: "pn-boton", texto: "Compartir archivo de audio", disabled: "" });
+      bBajar = el("a", { clase: "pn-boton", texto: "Descargar audio", "aria-disabled": "true" });
+      acciones.appendChild(bAudio); acciones.appendChild(bBajar);
+    }
+    caja.appendChild(el("h4", { texto: "Reenviar la ficha de " + p.nombre.split(" ")[0] }));
+    caja.appendChild(el("div", { clase: "pn-reenviar-campos" }, [
+      el("div", { clase: "campo" }, [el("label", { for: tel.id, texto: "WhatsApp de destino (opcional)" }), tel]),
+      el("div", { clase: "campo" }, [el("label", { for: mail.id, texto: "Correo de destino (opcional)" }), mail]),
+    ]));
+    caja.appendChild(el("label", { clase: "pn-check", for: chk.id }, [chk, " Incluir teléfono y correo del postulante"]));
+    caja.appendChild(acciones);
+    caja.appendChild(aviso);
+    var enlaces = {};
+
+    function actualizar() {
+      var texto = textoFicha(p, enlaces, chk.checked);
+      var n = String(tel.value).replace(/\D/g, "");
+      if (n.length === 9) n = "56" + n;
+      bWa.href = "https://wa.me/" + (n.length >= 11 ? n : "") + "?text=" + encodeURIComponent(texto);
+      bMail.href = "mailto:" + encodeURIComponent(mail.value.trim()).replace(/%40/g, "@") +
+        "?subject=" + encodeURIComponent("Postulante " + p.cargo + ": " + p.nombre) + "&body=" + encodeURIComponent(texto);
+      bCopiar.dataset.texto = texto;
+    }
+    [chk, tel, mail].forEach(function (x) { x.addEventListener("input", actualizar); x.addEventListener("change", actualizar); });
+    bCopiar.addEventListener("click", function () {
+      var t = bCopiar.dataset.texto || "";
+      (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject())
+        .then(function () { toast("Texto copiado"); }, function () { window.prompt("Copia el texto:", t); });
+    });
+    actualizar();
+
+    var pedidos = [];
+    if (p.audio_path) pedidos.push(enlaceFirmado("audios", p.audio_path).then(function (u) { enlaces.audio = u; }));
+    if (p.cv_path) pedidos.push(enlaceFirmado("curriculums", p.cv_path).then(function (u) { enlaces.cv = u; }));
+    Promise.all(pedidos).then(function () {
+      actualizar();
+      aviso.textContent = pedidos.length
+        ? "El mensaje incluye " + (enlaces.audio && enlaces.cv ? "el audio y el CV" : enlaces.audio ? "el audio" : "el CV") + " como enlaces que duran " + DIAS_ENLACE + " días. Si no pones destino, WhatsApp te deja elegir el contacto."
+        : "Si no pones destino, WhatsApp te deja elegir el contacto.";
+      if (!enlaces.audio) return;
+      // Baja el audio ahora para poder compartir el archivo al tocar el botón.
+      var ext = p.audio_path.split(".").pop();
+      return fetch(enlaces.audio).then(function (r) { if (!r.ok) throw new Error(r.status); return r.blob(); }).then(function (b) {
+        var nombre = nombreArchivo(p, ext);
+        bBajar.href = URL.createObjectURL(b); bBajar.download = nombre; bBajar.removeAttribute("aria-disabled");
+        try { archivo = new File([b], nombre, { type: TIPOS_AUDIO[ext] || b.type }); } catch (e) { archivo = null; }
+        if (archivo && navigator.canShare && navigator.canShare({ files: [archivo] })) bAudio.removeAttribute("disabled");
+        else bAudio.remove();
+      });
+    }).catch(function (e) { aviso.textContent = "No se pudieron preparar los enlaces (" + e.message + "). El texto sale sin ellos."; aviso.classList.add("es-error"); });
+
+    if (bAudio) bAudio.addEventListener("click", function () {
+      if (!archivo) return;
+      navigator.share({ files: [archivo], title: "Audio de " + p.nombre, text: "Audio de presentación de " + p.nombre + " (" + p.cargo + ")" })
+        .catch(function (e) { if (e && e.name !== "AbortError") toast("No se pudo compartir: " + e.message, true); });
+    });
+  }
+
   // ---------- Pintar postulaciones ----------
   function pintarEstadosPost() { botonesEstado($("#post-estados"), ESTADOS_POST, datos.post, filtro.post, pintarPost); $("#n-post").textContent = datos.post.filter(function (p) { return p.estado === "nuevo"; }).length; }
   function pintarPost() {
@@ -410,7 +511,16 @@
       bcv.addEventListener("click", function () { abrirCv(p.cv_path, bcv); });
       botones.appendChild(bcv);
     }
+    var bre = el("button", { type: "button", clase: "pn-boton es-reenviar", "aria-expanded": "false", texto: "Reenviar ficha" });
+    botones.appendChild(bre);
     li.appendChild(botones);
+    var caja = el("div", { clase: "pn-reenviar", hidden: "" });
+    li.appendChild(caja);
+    bre.addEventListener("click", function () {
+      var abrir = caja.hidden;
+      caja.hidden = !abrir; bre.setAttribute("aria-expanded", String(abrir));
+      if (abrir && !caja.firstChild) armarReenvio(p, caja);
+    });
 
     var filas = [
       ["Correo", p.correo],

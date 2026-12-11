@@ -419,6 +419,7 @@
       ["Sueldo esperado", pesos(p.sueldo_esperado)],
       ["Productos que conoce", p.productos],
       ["Licencia", p.licencia_clase ? p.licencia_clase + (p.licencia_vigente ? ", vigente" : ", no vigente") : ""],
+      ["Dónde nos vio", p.donde_nos_vio],
       ["Origen", p.origen],
     ].filter(function (x) { return x[1]; });
     var dl = el("dl", { clase: "pn-detalle" });

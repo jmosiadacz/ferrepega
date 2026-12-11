@@ -39,6 +39,15 @@ window.SITIO = {
     "Ayudante de contabilidad": "Conciliaciones, remuneraciones y apoyo al contador.",
   },
 
+  // Opciones de "¿Dónde nos viste?" en la ficha del postulante. Sirve para saber qué canal trae inscritos.
+  // Un enlace con ?de=yapo (o instagram, facebook, tiktok, whatsapp, google, cartel, conocido) deja la opción ya elegida.
+  fuentes: ["Instagram", "Facebook", "TikTok", "Yapo", "WhatsApp", "Google", "Cartel en una ferretería", "Me contó un conocido", "Otro"],
+  fuentesPorEnlace: {
+    instagram: "Instagram", ig: "Instagram", facebook: "Facebook", fb: "Facebook", tiktok: "TikTok",
+    yapo: "Yapo", whatsapp: "WhatsApp", wa: "WhatsApp", google: "Google",
+    cartel: "Cartel en una ferretería", conocido: "Me contó un conocido",
+  },
+
   // Cargo que activa las preguntas de licencia.
   cargoConLicencia: "Chofer",
   clasesLicencia: ["B", "A1", "A2", "A3", "A4", "A5", "C", "D", "Otra"],

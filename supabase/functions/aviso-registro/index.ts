@@ -117,6 +117,7 @@ Deno.serve(async (req) => {
       r.productos ? fila("Productos que conoce", r.productos) : "",
       r.disponibilidad ? fila("Disponibilidad", r.disponibilidad) : "",
       r.sueldo_esperado ? fila("Sueldo líquido esperado", `$${Number(r.sueldo_esperado).toLocaleString("es-CL")}`) : "",
+      r.donde_nos_vio ? fila("Dónde nos vio", r.donde_nos_vio) : "",
       fila("Origen", r.origen),
     ].join("");
     if (cv) cuerpo += `<p><a href="${esc(cv)}">Descargar currículum</a> (enlace válido 7 días)</p>`;

@@ -22,6 +22,14 @@
   llenarSelect($("#p-cargo"), S.cargos);
   llenarSelect($("#s-cargo"), S.cargos);
   llenarSelect($("#p-licencia"), S.clasesLicencia);
+  // "¿Dónde nos viste?": opciones y, si el enlace trae ?de=canal, la deja elegida.
+  llenarSelect($("#p-fuente"), S.fuentes || []);
+  try {
+    var q = new URLSearchParams(location.search);
+    var de = (q.get("de") || q.get("utm_source") || "").toLowerCase();
+    var fuenteEnlace = (S.fuentesPorEnlace || {})[de];
+    if (fuenteEnlace) $("#p-fuente").value = fuenteEnlace;
+  } catch (e) {}
   S.comunas.forEach(function (c) {
     var o = document.createElement("option"); o.value = c; $("#comunas").appendChild(o);
   });
@@ -158,6 +166,14 @@
       body: JSON.stringify(fila),
     }).then(function (r) {
       if (!r.ok) return r.text().then(function (t) { throw new Error("insert " + r.status + " " + t); });
+    });
+  }
+  // Si la base todavía no tiene la columna donde_nos_vio (migración sin aplicar), guarda igual sin ese dato.
+  function insertarPostulante(fila) {
+    return insertar("postulantes", fila).catch(function (e) {
+      if (!("donde_nos_vio" in fila) || String(e.message).indexOf("insert 4") !== 0) throw e;
+      var sin = {}; for (var k in fila) if (k !== "donde_nos_vio") sin[k] = fila[k];
+      return insertar("postulantes", sin);
     });
   }
   function subirPdf(archivo) { return subir("curriculums", "pdf", "application/pdf", archivo); }
@@ -311,6 +327,7 @@
       sueldo_esperado: Number(f.sueldo_esperado.value.replace(/\D/g, "")) || null,
       consentimiento_texto: S.textos.consentimiento,
     };
+    if (f.donde_nos_vio.value) fila.donde_nos_vio = f.donde_nos_vio.value;
     bloquear(f, true, archivo ? "Subiendo currículum…" : "Enviando…");
     (archivo ? subirPdf(archivo) : Promise.resolve(null))
       .then(function (ruta) {
@@ -319,7 +336,7 @@
         bloquear(f, true, "Subiendo audio…");
         return subir("audios", EXT_AUDIO[audio.tipo], audio.tipo, audio.blob);
       })
-      .then(function (rutaAudio) { fila.audio_path = rutaAudio; bloquear(f, true, "Enviando…"); return insertar("postulantes", fila); })
+      .then(function (rutaAudio) { fila.audio_path = rutaAudio; bloquear(f, true, "Enviando…"); return insertarPostulante(fila); })
       .then(function () { f.reset(); $("#p-mas").open = false; mostrarAudio(null, ""); ajustarCargo(); gracias(S.textos.graciasPostulante); })
       .catch(function (e) { falloGeneral(f, e); })
       .then(function () { bloquear(f, false); });

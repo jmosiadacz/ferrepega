@@ -34,6 +34,13 @@ Una página con dos caminos: **Busco pega** (WhatsApp o formulario de postulante
 ### 4. WhatsApp
 Pon el número en `config.js` (`whatsapp: "569XXXXXXXX"`). Mientras esté vacío, el botón aparece desactivado.
 
+## Registro de envíos y seguimiento de contratación
+
+- Cada presentación que sale del botón **Enviar a…** queda en la tabla `envios_postulantes` (ferretería, correo, fecha, quién la mandó). El panel la muestra en la tarjeta del postulante.
+- A los 7 días, la función `seguimiento-contratacion` le pregunta a la ferretería si contrató. La ferretería responde en `ferrepega.cl/contratacion/?t=...` (función `respuesta-contratacion`, con "Verify JWT" desactivado). Si dice que sí, guarda el sueldo acordado, pasa al postulante a "contratado" y avisa al equipo el monto a cobrar (10 % del sueldo más IVA).
+- El equipo también puede marcarlo a mano en el panel ("Marcar contratado" / "No lo contrató").
+- El seguimiento diario se activa corriendo `supabase/manual/programar_seguimiento.sql`. Hasta entonces no sale ningún correo de seguimiento.
+
 ## Ver los registros
 
 Supabase > Table Editor. Ahí cambias `estado` (nuevo, contactado, presentado, contratado, descartado) y `origen` de cada postulante. Los registros que entren por WhatsApp se pueden cargar a mano con `origen = whatsapp`.

@@ -118,3 +118,7 @@
 .pn-envios-vacio { color: var(--suave); }
 .pn-envios ul { margin: 4px 0 0; padding-left: 18px; }
 .pn-envios li { margin: 2px 0; overflow-wrap: anywhere; }
+.pn-envios-seg { color: var(--suave); display: flex; flex-wrap: wrap; align-items: center; gap: 0 12px; }
+.pn-envios-seg.es-contratado { color: var(--tinta); font-weight: 700; }
+.pn-envios-acciones { display: inline-flex; gap: 10px; }
+.pn-envios-acciones .pn-link { min-height: 36px; padding: 4px 2px; font-size: .9rem; }

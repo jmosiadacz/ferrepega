@@ -518,7 +518,44 @@
   }
 
   // ---------- Historial de envíos a ferreterías ----------
-  // Muestra a qué ferretería y a qué correo se mandó cada postulante, y cuándo.
+  // Muestra a qué ferretería y a qué correo se mandó cada postulante, cuándo, y
+  // si la ferretería lo contrató (seguimiento a los 7 días). JOSE, 11 dic 2026.
+  var DIAS_SEGUIMIENTO = 7;
+  function soloFecha(iso) { return new Date(iso).toLocaleDateString("es-CL", { day: "numeric", month: "short" }); }
+  function estadoSeguimiento(e) {
+    if (e.contratado === true) {
+      return "Contratado" + (e.sueldo_acordado ? " · sueldo " + pesos(e.sueldo_acordado) : "") +
+        (e.cobro_total ? " · cobrar " + pesos(e.cobro_total) + " (10 % + IVA)" : "") +
+        (e.confirmado_en ? " · confirmó " + (e.confirmado_por === "panel" ? "el equipo" : "la ferretería") + " el " + soloFecha(e.confirmado_en) : "");
+    }
+    if (e.contratado === false) return "No lo contrató" + (e.confirmado_en ? " (" + soloFecha(e.confirmado_en) + ")" : "");
+    if (e.canal !== "correo") return "Sin seguimiento automático";
+    if (e.seguimiento_enviado_en) return "Le preguntamos el " + soloFecha(e.seguimiento_enviado_en) + ", sin respuesta";
+    return "Le preguntaremos el " + soloFecha(new Date(new Date(e.creado).getTime() + DIAS_SEGUIMIENTO * 86400000).toISOString());
+  }
+  function marcarContratacion(p, e, contratado, cont) {
+    var sueldo = null;
+    if (contratado) {
+      var t = window.prompt("Sueldo bruto mensual acordado para " + p.nombre + " (en pesos):", "");
+      if (t === null) return;
+      sueldo = Number(String(t).replace(/\D/g, ""));
+      if (!sueldo || sueldo < 100000 || sueldo > 20000000) { toast("Escribe el sueldo en pesos, por ejemplo 650.000", true); return; }
+    }
+    var cambios = { contratado: contratado, sueldo_acordado: sueldo, confirmado_en: new Date().toISOString(), confirmado_por: "panel" };
+    api("/rest/v1/envios_postulantes?id=eq." + encodeURIComponent(e.id), { method: "PATCH", body: cambios, prefer: "return=representation" })
+      .then(function (filas) {
+        Object.keys((filas && filas[0]) || cambios).forEach(function (k) { e[k] = ((filas && filas[0]) || cambios)[k]; });
+        pintarEnvios(p, cont);
+        toast("Guardado");
+        if (contratado && p.estado !== "contratado") {
+          var li = cont.parentElement;
+          guardar("postulantes", p, { estado: "contratado" }, li).then(function () {
+            var se = li.querySelector(".pn-estado-sel"); if (se) se.value = "contratado";
+          }).catch(function () {});
+        }
+      })
+      .catch(function (err) { toast("No se guardó: " + err.message, true); });
+  }
   function pintarEnvios(p, cont) {
     cont.textContent = "";
     var lista = enviosDe(p);
@@ -534,7 +571,17 @@
       var quien = e.ferreteria || "Ferretería sin nombre";
       var extra = [e.canal === "whatsapp" ? "WhatsApp " + e.para : e.para, fecha(e.creado)];
       if (e.enviado_por) extra.push("por " + e.enviado_por);
-      ul.appendChild(el("li", {}, [el("strong", { texto: quien }), " · " + extra.join(" · ")]));
+      var item = el("li", {}, [el("strong", { texto: quien }), " · " + extra.join(" · ")]);
+      var seg = el("div", { clase: "pn-envios-seg" + (e.contratado === true ? " es-contratado" : "") }, [estadoSeguimiento(e)]);
+      if (e.contratado === null || e.contratado === undefined) {
+        var bSi = el("button", { type: "button", clase: "pn-link", texto: "Marcar contratado" });
+        var bNo = el("button", { type: "button", clase: "pn-link", texto: "No lo contrató" });
+        bSi.addEventListener("click", function () { marcarContratacion(p, e, true, cont); });
+        bNo.addEventListener("click", function () { marcarContratacion(p, e, false, cont); });
+        seg.appendChild(el("span", { clase: "pn-envios-acciones" }, [bSi, bNo]));
+      }
+      item.appendChild(seg);
+      ul.appendChild(item);
     });
     cont.appendChild(ul);
   }

@@ -111,3 +111,10 @@
 .pn-reenviar-bloque h5 { margin: 0; font-size: .98rem; }
 .pn-reenviar textarea { min-height: 64px; padding: 8px 12px; font-size: 1rem; }
 .pn-boton.es-principal { background: var(--tinta); color: var(--superficie); }
+/* Historial de envíos a ferreterías (11 dic 2026) */
+.pn-envios { margin: 10px 0 0; padding: 8px 12px; border-left: 4px solid var(--naranjo); background: var(--fondo-2); border-radius: 6px; font-size: .92rem; }
+.pn-envios p { margin: 0; }
+.pn-envios-titulo { font-weight: 800; }
+.pn-envios-vacio { color: var(--suave); }
+.pn-envios ul { margin: 4px 0 0; padding-left: 18px; }
+.pn-envios li { margin: 2px 0; overflow-wrap: anywhere; }

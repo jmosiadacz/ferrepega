@@ -6,6 +6,9 @@
 // (se comprueba con la función es_admin usando el token de quien llama).
 // Usa los mismos secrets que aviso-registro: RESEND_API_KEY, RESPUESTA_DESDE,
 // RESPONDER_A. SUPABASE_URL, SUPABASE_ANON_KEY y SUPABASE_SERVICE_ROLE_KEY los pone Supabase.
+//
+// Cada envío aceptado por Resend queda guardado en public.envios_postulantes
+// (ferretería, correo de destino, fecha, quién lo mandó). Pedido de JOSE, 11 dic 2026.
 
 const env = (k: string) => Deno.env.get(k) ?? "";
 const ORIGENES = ["https://ferrepega.cl", "https://www.ferrepega.cl", "https://ferrepega.pages.dev"];
@@ -41,6 +44,29 @@ function base64(bytes: Uint8Array) {
   let s = "";
   for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
   return btoa(s);
+}
+
+// Correo de quien llama, sacado del token (ya validado por es_admin).
+function correoDelToken(auth: string): string | null {
+  try {
+    const parte = auth.slice(7).split(".")[1].replace(/-/g, "+").replace(/_/g, "/");
+    const datos = JSON.parse(atob(parte + "=".repeat((4 - (parte.length % 4)) % 4)));
+    return typeof datos.email === "string" ? datos.email.toLowerCase().slice(0, 160) : null;
+  } catch { return null; }
+}
+
+// Guarda el envío. Si falla, el correo ya salió: se avisa al panel pero no se corta.
+async function registrar(fila: Record<string, unknown>): Promise<Record<string, unknown> | null> {
+  const r = await fetch(`${env("SUPABASE_URL")}/rest/v1/envios_postulantes`, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${env("SUPABASE_SERVICE_ROLE_KEY")}`, apikey: env("SUPABASE_SERVICE_ROLE_KEY"),
+      "Content-Type": "application/json", Prefer: "return=representation",
+    },
+    body: JSON.stringify(fila),
+  });
+  if (!r.ok) { console.error("Registro de envío", r.status, await r.text()); return null; }
+  return (await r.json())[0] ?? null;
 }
 
 async function bajar(bucket: string, ruta: string): Promise<Uint8Array | null> {
@@ -166,5 +192,18 @@ Deno.serve(async (req) => {
     console.error("Resend", envio.status, await envio.text());
     return responder(req, 502, { error: "No se pudo enviar el correo" });
   }
-  return responder(req, 200, { ok: true, adjuntos: adjuntos.map((a) => a.filename) });
+  const resendId = await envio.json().then((d) => (typeof d?.id === "string" ? d.id : null)).catch(() => null);
+  const registro = await registrar({
+    postulante_id: p.id,
+    solicitud_id: sol ? sol.id : null,
+    ferreteria: ferreteria || null,
+    para,
+    canal: "correo",
+    incluir_contacto: !!datos.incluir_contacto,
+    adjuntos: adjuntos.map((a) => a.filename),
+    nota: nota || null,
+    enviado_por: correoDelToken(auth),
+    resend_id: resendId,
+  });
+  return responder(req, 200, { ok: true, adjuntos: adjuntos.map((a) => a.filename), envio: registro, registrado: !!registro });
 });

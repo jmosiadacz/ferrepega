@@ -156,6 +156,8 @@ Deno.serve(async (req) => {
     body: JSON.stringify({
       from: env("RESPUESTA_DESDE") || "Ferrepega <contacto@ferrepega.cl>",
       to: [para],
+      // Copia oculta para el equipo, así cada presentación queda en contacto@ (JOSE, 11 dic 2026).
+      bcc: env("RESPONDER_A") && env("RESPONDER_A") !== para ? [env("RESPONDER_A")] : undefined,
       reply_to: env("RESPONDER_A") || undefined,
       subject: asunto, html, text: texto, attachments: adjuntos,
     }),

@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="es-CL">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Completa tu ficha | Ferrepega</title>
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="referrer" content="no-referrer">
+  <meta name="theme-color" content="#ffc61a" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#1d1a16" media="(prefers-color-scheme: dark)">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&display=swap">
+  <link rel="stylesheet" href="/styles.css?v=20261210">
+  <link rel="stylesheet" href="completar.css?v=20261212">
+  <script src="/config.js?v=20261210"></script>
+  <script src="completar.js?v=20261212" defer></script>
+</head>
+<body>
+  <main class="cf">
+    <div class="cf-cab">
+      <a class="cf-marca" href="/">Ferrepega</a>
+      <button type="button" class="cf-tema" id="cf-tema" aria-label="Cambiar a tema oscuro">Tema oscuro</button>
+    </div>
+
+    <p class="cf-cargando" id="cf-cargando">Cargando tu ficha…</p>
+
+    <section id="cf-invalido" hidden>
+      <h1>Este enlace no sirve</h1>
+      <p>Puede que esté incompleto o que tu postulación ya no esté vigente. Escríbenos por WhatsApp y te ayudamos.</p>
+      <a class="btn btn-wa" id="cf-wa-1" href="/">Escribir por WhatsApp</a>
+    </section>
+
+    <section id="cf-lista" hidden>
+      <h1 id="cf-lista-t">Tu ficha ya está completa</h1>
+      <p>Gracias. Si una ferretería busca a alguien como tú, te escribimos por WhatsApp.</p>
+    </section>
+
+    <form id="cf-form" class="ficha" novalidate hidden>
+      <div class="ficha-top"><span id="cf-titulo">Completa tu ficha</span><span class="ficha-num">toma un minuto</span></div>
+      <div class="ficha-body">
+        <p class="cf-intro" id="cf-intro"></p>
+
+        <div class="campo" data-campo="comuna" hidden>
+          <label for="cf-comuna">Comuna donde vives</label>
+          <input id="cf-comuna" name="comuna" list="cf-comunas" autocomplete="address-level2" maxlength="60">
+          <datalist id="cf-comunas"></datalist>
+        </div>
+        <div class="campo" data-campo="anos_experiencia" hidden>
+          <label for="cf-anos">Años de experiencia en el cargo</label>
+          <input id="cf-anos" name="anos_experiencia" type="number" inputmode="numeric" min="0" max="60">
+        </div>
+        <div class="campo" data-campo="ultimo_trabajo" hidden>
+          <label for="cf-ultimo">Último trabajo</label>
+          <input id="cf-ultimo" name="ultimo_trabajo" placeholder="Empresa y cargo" maxlength="160">
+        </div>
+        <fieldset class="grupo" data-campo="licencia" hidden>
+          <legend>Licencia de conducir</legend>
+          <div class="fila">
+            <div class="campo">
+              <label for="cf-licencia">Clase</label>
+              <select id="cf-licencia" name="licencia_clase"><option value="">Elige la clase</option></select>
+            </div>
+            <div class="campo">
+              <span class="etiqueta" id="cf-vigente-l">¿Está vigente?</span>
+              <div class="segmentado" role="radiogroup" aria-labelledby="cf-vigente-l">
+                <label><input type="radio" name="licencia_vigente" value="si"><span>Sí</span></label>
+                <label><input type="radio" name="licencia_vigente" value="no"><span>No</span></label>
+              </div>
+            </div>
+          </div>
+        </fieldset>
+        <div class="campo" data-campo="productos" hidden>
+          <label for="cf-productos">¿Qué productos de ferretería conoces mejor?</label>
+          <input id="cf-productos" name="productos" placeholder="Ej.: gasfitería, eléctricos, pinturas" maxlength="200">
+        </div>
+        <div class="campo" data-campo="disponibilidad" hidden>
+          <label for="cf-disp">¿Desde cuándo puedes empezar?</label>
+          <input id="cf-disp" name="disponibilidad" placeholder="Ej.: de inmediato" maxlength="80">
+        </div>
+        <div class="campo" data-campo="sueldo_esperado" hidden>
+          <label for="cf-sueldo">Sueldo líquido que esperas</label>
+          <div class="con-prefijo"><span>$</span><input id="cf-sueldo" name="sueldo_esperado" inputmode="numeric" placeholder="650.000" maxlength="12"></div>
+        </div>
+
+        <p class="nota">Puedes dejar en blanco lo que no sepas. Si tienes currículum en PDF, mándalo a nuestro WhatsApp.</p>
+        <p class="error" role="alert" hidden></p>
+        <button class="btn btn-enviar" type="submit">Guardar mis datos</button>
+      </div>
+    </form>
+
+    <section id="cf-gracias" hidden>
+      <h1>¡Listo, gracias!</h1>
+      <p>Tus datos quedaron en tu ficha. Si una ferretería busca a alguien como tú, te escribimos por WhatsApp.</p>
+      <a class="btn btn-borde-tinta" href="/">Ir a Ferrepega</a>
+    </section>
+  </main>
+</body>
+</html>

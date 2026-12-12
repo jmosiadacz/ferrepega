@@ -66,3 +66,13 @@ python3 -c "import re,hashlib,base64;s=re.search(r'<script>(.*?)</script>',open(
 ## Fuera de esta versión
 
 Cuentas de usuario, panel de búsqueda para ferreterías y pagos quedan para la segunda etapa.
+
+## Completar la ficha por enlace (12 dic 2026)
+
+Quien postula con la ficha corta deja solo nombre, WhatsApp y cargo. Cada postulante tiene un enlace personal
+`https://ferrepega.cl/completar/#<token_ficha>` que le muestra solo las preguntas que le faltan y guarda las respuestas
+en su misma postulación (también en la otra, si postuló a dos cargos). Nunca pisa un dato que ya estaba.
+
+- Base: `supabase/migrations/20261212140000_completar_ficha.sql` (columna `token_ficha`, columna `ficha_completada` y las funciones `ficha_pendiente` y `completar_ficha`). La clave pública sigue sin poder leer la tabla.
+- Página: `completar/` (claro y oscuro, sin scripts en línea, así que `_headers` no cambia).
+- Panel: si la ficha está incompleta, el botón WhatsApp de cada postulante ya trae el mensaje con su enlace, y la tarjeta dice "Ficha incompleta" o "Completó su ficha".

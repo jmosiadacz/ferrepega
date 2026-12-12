@@ -233,6 +233,21 @@
   }
   function telVisible(t) { var n = String(t || "").replace(/^\+56/, ""); return "+56 " + n.slice(0, 1) + " " + n.slice(1, 5) + " " + n.slice(5); }
   function waLink(tel, texto) { return "https://wa.me/" + String(tel).replace(/\D/g, "") + "?text=" + encodeURIComponent(texto); }
+  function enlaceFicha(p) { return "https://" + (S.dominio || "ferrepega.cl") + "/completar/#" + p.token_ficha; }
+  // Lo mismo que revisa la función ficha_pendiente en Supabase.
+  function faltanDatos(p) {
+    var vacio = function (v) { return v == null || String(v).trim() === ""; };
+    var chofer = p.cargo === "Chofer";
+    return [
+      vacio(p.comuna) && "comuna",
+      p.anos_experiencia == null && "años de experiencia",
+      vacio(p.ultimo_trabajo) && "último trabajo",
+      chofer && vacio(p.licencia_clase) && "licencia",
+      !chofer && vacio(p.productos) && "productos que conoces",
+      vacio(p.disponibilidad) && "desde cuándo puedes empezar",
+      p.sueldo_esperado == null && "sueldo esperado",
+    ].filter(Boolean);
+  }
   function pesos(n) { return n == null ? "" : "$" + Number(n).toLocaleString("es-CL"); }
   function el(tag, props, hijos) {
     var e = document.createElement(tag);
@@ -537,6 +552,15 @@
     ]));
 
     var saludo = "Hola " + p.nombre.split(" ")[0] + ", te escribo de Ferrepega por tu postulación a " + p.cargo + ".";
+    // Ficha incompleta: el WhatsApp lleva el enlace personal para que complete sus datos (JOSE, 12 dic 2026).
+    var falta = faltanDatos(p);
+    if (falta.length && p.token_ficha && p.estado !== "descartado") {
+      saludo += " Para mostrar tu perfil a las ferreterías nos faltan algunos datos (" + falta.join(", ") +
+        "). Puedes completarlos aquí, toma un minuto: " + enlaceFicha(p) + " ¡Gracias!";
+      meta.appendChild(el("span", {}, [el("strong", { texto: "Ficha incompleta" })]));
+    } else if (p.ficha_completada) {
+      meta.appendChild(el("span", { texto: "Completó su ficha " + fecha(p.ficha_completada) }));
+    }
     var botones = el("div", { clase: "pn-botones" }, [
       el("a", { clase: "pn-boton es-wa", href: waLink(p.telefono, saludo), target: "_blank", rel: "noopener", texto: "WhatsApp" }),
       el("a", { clase: "pn-boton", href: "tel:" + p.telefono, texto: "Llamar " + telVisible(p.telefono) }),

@@ -97,7 +97,12 @@
   } else {
     wa.setAttribute("aria-disabled", "true");
     wa.removeAttribute("href");
-    $("#wa-pendiente").hidden = false;
+    // El aviso se crea solo cuando falta el número, para que no quede en el HTML
+    // (los buscadores y lectores de texto lo mostraban aunque estuviera oculto).
+    var aviso = document.createElement("p");
+    aviso.className = "nota-clara";
+    aviso.textContent = "El número de WhatsApp todavía no está configurado.";
+    wa.insertAdjacentElement("afterend", aviso);
   }
 
   // ---------- Campos que dependen del cargo ----------

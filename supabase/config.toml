@@ -1,2 +1,5 @@
 [functions.aviso-registro]
 verify_jwt = false
+
+[functions.whatsapp-respuestas]
+verify_jwt = false

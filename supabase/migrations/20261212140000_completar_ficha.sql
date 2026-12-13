@@ -100,5 +100,8 @@ revoke all on function public.ficha_pendiente(uuid) from public;
 revoke all on function public.completar_ficha(uuid, jsonb) from public;
 grant execute on function public.ficha_pendiente(uuid) to anon, authenticated;
 grant execute on function public.completar_ficha(uuid, jsonb) to anon, authenticated;
+-- La función whatsapp-respuestas las llama con la clave de servicio.
+grant execute on function public.ficha_pendiente(uuid) to service_role;
+grant execute on function public.completar_ficha(uuid, jsonb) to service_role;
 
 notify pgrst, 'reload schema';

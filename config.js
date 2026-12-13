@@ -65,8 +65,9 @@ window.SITIO = {
     cobroTitulo: "¿Cuánto cuesta?",
     cobroFerreteria:
       "Inscribirse y recibir candidatos no tiene costo. Solo si contratas a una persona que te presentamos, pagas una vez el 10 % del sueldo acordado, más IVA.",
-    // POR DEFINIR con JOSE: el monto del descuento. Cuando lo tenga, cambiar "un descuento especial" por la cifra.
-    descuentoLanzamiento: "Las 20 primeras ferreterías inscritas tienen un descuento especial.",
+    // Beneficio de lanzamiento elegido por JOSE el 13 dic 2026 (en vez de un descuento).
+    descuentoLanzamiento:
+      "Las 20 primeras ferreterías inscritas tienen reemplazo garantizado: si la persona contratada se va en los primeros 60 días, te buscamos otra sin volver a cobrarte.",
   },
 
   // Comunas sugeridas en el formulario (se puede escribir cualquier otra).

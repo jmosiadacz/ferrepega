@@ -90,13 +90,20 @@ la app hay que conectarlo en modo coexistencia, que Meta solo ofrece a través d
 
 Pruebas del lector de respuestas: `node --experimental-strip-types --test supabase/functions/whatsapp-respuestas/extraer.test.ts`
 
-## Aviso automático a fichas incompletas por WhatsApp (14 dic 2026, armado y apagado)
+## Fichas incompletas sin costo (14 dic 2026, armado y apagado)
 
-- **Envío:** `supabase/functions/aviso-fichas`. Cada 30 minutos (pg_cron, `supabase/manual/programar_aviso_fichas.sql`) manda UNA vez la plantilla
-  `completar_ficha_postulante` por Kapso a quien quedó con la ficha incompleta, con su enlace `/completar/#<token>`.
-  Marca `aviso_ficha_enviado` (migración `20261214030000_aviso_ficha.sql`) para no repetir. Solo de 9:00 a 21:00 y solo si la plantilla está aprobada.
-- **Respuestas:** `whatsapp-respuestas` con `PROVEEDOR=kapso`, recibiendo el webhook tipo "meta" que Kapso reenvía del número.
+Meta clasificó la plantilla como marketing (cobra), así que no se manda ninguna plantilla. El flujo gratis es:
 
-Para encender, con el sí de JOSE: publicar el sitio (sin eso el enlace no abre), aplicar la migración, cargar los secrets
-(`KAPSO_API_KEY`, `KAPSO_PHONE_NUMBER_ID`, `KAPSO_WABA_ID`, `KAPSO_WEBHOOK_SECRET`, `PROVEEDOR=kapso`), desplegar las dos funciones,
-crear el webhook en Kapso, correr el SQL de pg_cron y poner `ACTIVO=si` en cada función.
+1. **Panel:** filtro "Ficha incompleta". En cada uno, el botón WhatsApp abre wa.me con un saludo sin enlace
+   que pide responder; JOSE lo manda desde su celular. El botón "Enviar enlace" abre wa.me con el enlace personal.
+2. **Respuesta automática:** cuando el postulante contesta, `whatsapp-respuestas` (webhook tipo "meta" de Kapso)
+   le manda su enlace `/completar/#<token>` una sola vez (`enlace_ficha_enviado`). Es gratis porque va dentro
+   de las 24 horas que abre su mensaje. Apagada mientras `ENVIAR_ENLACE` no sea `si`.
+3. **Correo:** `supabase/functions/aviso-fichas` manda una vez por Resend (como aviso-registro) el enlace a quien
+   dejó correo y tiene la ficha incompleta, 30 minutos después de inscribirse. Cada 30 minutos por pg_cron
+   (`supabase/manual/programar_aviso_fichas.sql`). Apagado mientras `ACTIVO` no sea `si`.
+
+Para encender, con el sí de JOSE: publicar el sitio (sin eso el enlace no abre), aplicar la migración
+`20261214030000_aviso_ficha.sql`, cargar los secrets (`PROVEEDOR=kapso`, `KAPSO_API_KEY`, `KAPSO_PHONE_NUMBER_ID`,
+`KAPSO_WEBHOOK_SECRET`; `RESEND_API_KEY` y `AVISO_DESDE` ya existen), desplegar las dos funciones, crear el webhook
+en Kapso, correr el SQL de pg_cron y poner `ENVIAR_ENLACE=si` y `ACTIVO=si`.

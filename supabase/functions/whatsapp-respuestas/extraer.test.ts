@@ -43,3 +43,9 @@ test("formatos", () => {
   assert.equal(anos("sin experiencia"), "0");
   assert.deepEqual(licencia("B, vencida"), { licencia_clase: "B", licencia_vigente: "no" });
 });
+
+test("un sí o un hola no se guarda como dato", () => {
+  assert.deepEqual(extraerSimple("Sí, por favor 🙏", ["ultimo_trabajo"]), {});
+  assert.deepEqual(extraerSimple("Hola buenas tardes", ["comuna"]), {});
+  assert.deepEqual(extraerSimple("Maipú", ["comuna"]), { comuna: "Maipú" });
+});

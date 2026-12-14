@@ -6,7 +6,7 @@ create extension if not exists pg_cron;
 create extension if not exists pg_net;
 
 select cron.schedule(
-  'aviso-fichas-cada-30-min',
+  'aviso-fichas-correo-cada-30-min',
   '*/30 * * * *',
   $$
   select net.http_post(
@@ -20,4 +20,4 @@ select cron.schedule(
   $$
 );
 
--- Para apagarlo:  select cron.unschedule('aviso-fichas-cada-30-min');
+-- Para apagarlo:  select cron.unschedule('aviso-fichas-correo-cada-30-min');

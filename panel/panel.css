@@ -111,3 +111,5 @@
 .pn-reenviar-bloque h5 { margin: 0; font-size: .98rem; }
 .pn-reenviar textarea { min-height: 64px; padding: 8px 12px; font-size: 1rem; }
 .pn-boton.es-principal { background: var(--tinta); color: var(--superficie); }
+/* Filtro "Ficha incompleta" (14 dic 2026) */
+.pn-estados button.es-incompleta { border-style: dashed; }

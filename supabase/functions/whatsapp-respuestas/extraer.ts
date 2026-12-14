@@ -90,6 +90,12 @@ export function extraerSimple(texto: string, falta: Campo[]): Datos {
     }
     return datos;
   }
-  if (preguntas.length === 1) asignar(preguntas[0], texto, datos);
+  // Un "sí", "ok" o "hola" contesta la invitación a completar la ficha: no es un dato.
+  if (preguntas.length === 1 && !esSaludo(texto)) asignar(preguntas[0], texto, datos);
   return datos;
+}
+
+export function esSaludo(texto: string) {
+  const t = texto.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-zñ ]/g, " ").trim();
+  return t.length < 3 || /^((si|ok|okay|oki|dale|hola|gracias|bueno|ya|claro|listo|buenas|buenos dias|buenas tardes|me interesa|por favor|porfa)\s*)+$/.test(t);
 }

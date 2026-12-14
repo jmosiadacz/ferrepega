@@ -233,6 +233,16 @@
   }
   function telVisible(t) { var n = String(t || "").replace(/^\+56/, ""); return "+56 " + n.slice(0, 1) + " " + n.slice(1, 5) + " " + n.slice(5); }
   function waLink(tel, texto) { return "https://wa.me/" + String(tel).replace(/\D/g, "") + "?text=" + encodeURIComponent(texto); }
+  var TEXTO_PIDE_FICHA = "Hola, gracias por inscribirte en Ferrepega. Tu ficha está incompleta y, si la completas, " +
+    "podemos encontrarte mejores ferreterías que calcen contigo. Respóndeme este mensaje y te mando tu enlace para terminarla.";
+  function textoEnlace(p) {
+    return "¡Gracias por responder, " + primerNombre(p.nombre) + "! Este es tu enlace para terminar tu ficha en Ferrepega, " +
+      "toma dos minutos: " + enlaceFicha(p);
+  }
+  function primerNombre(n) {
+    var x = String(n || "").trim().split(/\s+/)[0] || "";
+    return x ? x.charAt(0).toLocaleUpperCase("es-CL") + x.slice(1).toLocaleLowerCase("es-CL") : "";
+  }
   function enlaceFicha(p) { return "https://" + (S.dominio || "ferrepega.cl") + "/completar/#" + p.token_ficha; }
   // Lo mismo que revisa la función ficha_pendiente en Supabase.
   function faltanDatos(p) {
@@ -520,12 +530,24 @@
   }
 
   // ---------- Pintar postulaciones ----------
-  function pintarEstadosPost() { botonesEstado($("#post-estados"), ESTADOS_POST, datos.post, filtro.post, pintarPost); $("#n-post").textContent = datos.post.filter(function (p) { return p.estado === "nuevo"; }).length; }
+  // Fichas incompletas (JOSE, 14 dic 2026): las que no están descartadas y les falta algún dato.
+  function incompleta(p) { return p.estado !== "descartado" && faltanDatos(p).length > 0; }
+  function pintarEstadosPost() {
+    var cont = $("#post-estados");
+    botonesEstado(cont, ESTADOS_POST, datos.post, filtro.post, pintarPost);
+    var n = datos.post.filter(incompleta).length;
+    cont.appendChild(el("button", {
+      type: "button", clase: "es-incompleta", "aria-pressed": String(filtro.post.estado === "incompleta"),
+      onclick: function () { filtro.post.estado = "incompleta"; pintarPost(); },
+    }, ["Ficha incompleta", el("b", { texto: String(n) })]));
+    $("#n-post").textContent = datos.post.filter(function (p) { return p.estado === "nuevo"; }).length;
+  }
   function pintarPost() {
     pintarEstadosPost();
     var f = filtro.post;
     var lista = datos.post.filter(function (p) {
-      if (f.estado && p.estado !== f.estado) return false;
+      if (f.estado === "incompleta") { if (!incompleta(p)) return false; }
+      else if (f.estado && p.estado !== f.estado) return false;
       if (f.cargo && p.cargo !== f.cargo) return false;
       if (f.comuna && p.comuna !== f.comuna) return false;
       if (f.texto && normal([p.nombre, p.telefono, p.correo, p.ultimo_trabajo, p.comuna, p.cargo, p.notas].join(" ")).indexOf(f.texto) < 0) return false;
@@ -552,11 +574,12 @@
     ]));
 
     var saludo = "Hola " + p.nombre.split(" ")[0] + ", te escribo de Ferrepega por tu postulación a " + p.cargo + ".";
-    // Ficha incompleta: el WhatsApp lleva el enlace personal para que complete sus datos (JOSE, 12 dic 2026).
+    // Ficha incompleta (JOSE, 14 dic 2026): primero un WhatsApp sin enlace que invita a responder.
+    // Cuando la persona responde, "Enviar enlace" manda su enlace personal (gratis, desde la app).
     var falta = faltanDatos(p);
-    if (falta.length && p.token_ficha && p.estado !== "descartado") {
-      saludo += " Para mostrar tu perfil a las ferreterías nos faltan algunos datos (" + falta.join(", ") +
-        "). Puedes completarlos aquí, toma un minuto: " + enlaceFicha(p) + " ¡Gracias!";
+    var pideFicha = falta.length && p.token_ficha && p.estado !== "descartado";
+    if (pideFicha) {
+      saludo = TEXTO_PIDE_FICHA;
       meta.appendChild(el("span", {}, [el("strong", { texto: "Ficha incompleta" })]));
     } else if (p.ficha_completada) {
       meta.appendChild(el("span", { texto: "Completó su ficha " + fecha(p.ficha_completada) }));
@@ -565,6 +588,12 @@
       el("a", { clase: "pn-boton es-wa", href: waLink(p.telefono, saludo), target: "_blank", rel: "noopener", texto: "WhatsApp" }),
       el("a", { clase: "pn-boton", href: "tel:" + p.telefono, texto: "Llamar " + telVisible(p.telefono) }),
     ]);
+    if (pideFicha) {
+      botones.insertBefore(el("a", {
+        clase: "pn-boton es-wa", href: waLink(p.telefono, textoEnlace(p)), target: "_blank", rel: "noopener",
+        texto: "Enviar enlace", title: "Para cuando responda: le manda su enlace personal para completar la ficha",
+      }), botones.children[1]);
+    }
     if (p.correo) botones.appendChild(el("a", { clase: "pn-boton", href: "mailto:" + p.correo, texto: "Correo" }));
     if (p.audio_path) {
       var bau = el("button", { type: "button", clase: "pn-boton", texto: "Escuchar audio" });

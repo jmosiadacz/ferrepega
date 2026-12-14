@@ -20,6 +20,9 @@
 //   WA_TOKEN           token de la API de WhatsApp (para bajar PDF y, si se activa, responder).
 //   WA_PHONE_NUMBER_ID id del número (solo para responder).
 //   RESPONDER          "si" para mandar un "gracias, lo anotamos". Apagado por defecto.
+//   ENVIAR_ENLACE      "si" para que, cuando escriba alguien con la ficha incompleta, le responda solo con su enlace
+//                      personal (una vez). Es una respuesta dentro de las 24 horas, sin plantilla. Apagado por defecto.
+//   SITIO              opcional, por defecto https://ferrepega.cl
 //   ANTHROPIC_API_KEY  opcional: Claude entiende respuestas escritas a la rápida.
 //   GRAPH_VERSION      opcional, por defecto v23.0
 // SUPABASE_URL y SUPABASE_SERVICE_ROLE_KEY las pone Supabase solo.
@@ -51,7 +54,7 @@ const sb = (ruta: string, init: RequestInit = {}) =>
 
 type Postulante = {
   id: string; nombre: string; cargo: string; estado: string; notas: string | null;
-  token_ficha: string; cv_path: string | null;
+  token_ficha: string; cv_path: string | null; enlace_ficha_enviado: string | null;
 };
 
 // ---------- Firma de Meta ----------
@@ -92,7 +95,7 @@ async function registrar(id: string, fila: Record<string, unknown>): Promise<boo
 async function postulantesDe(tel: string): Promise<Postulante[]> {
   const r = await sb(
     `/rest/v1/postulantes?telefono=eq.${encodeURIComponent(tel)}&estado=neq.descartado` +
-      `&select=id,nombre,cargo,estado,notas,token_ficha,cv_path&order=creado.desc`,
+      `&select=id,nombre,cargo,estado,notas,token_ficha,cv_path,enlace_ficha_enviado&order=creado.desc`,
   );
   return r.ok ? await r.json() : [];
 }
@@ -203,6 +206,34 @@ async function guardarCv(p: Postulante[], mediaId: string) {
   return true;
 }
 
+// Manda el enlace personal una sola vez por teléfono, como respuesta dentro de las 24 horas.
+async function enviarEnlace(para: string, p: Postulante[]) {
+  if (env("ENVIAR_ENLACE") !== "si" || !tokenApi() || !numeroId()) return false;
+  if (p.some((x) => x.enlace_ficha_enviado)) return false;
+  const fp = p[0].token_ficha && (await pendiente(p[0].token_ficha));
+  if (!fp || !fp.falta?.length) return false;
+  // Reserva antes de enviar, para no mandarlo dos veces si llegan dos mensajes seguidos.
+  const r = await sb(
+    `/rest/v1/postulantes?id=in.(${p.map((x) => x.id).join(",")})&enlace_ficha_enviado=is.null&select=id`,
+    { method: "PATCH", headers: { Prefer: "return=representation" }, body: JSON.stringify({ enlace_ficha_enviado: new Date().toISOString() }) },
+  );
+  if (!r.ok || !(await r.json()).length) return false;
+  const nombre = p[0].nombre.trim().split(/\s+/)[0] ?? "";
+  const nom = nombre ? nombre.charAt(0).toLocaleUpperCase("es-CL") + nombre.slice(1).toLocaleLowerCase("es-CL") : "";
+  const enlace = `${env("SITIO") || "https://ferrepega.cl"}/completar/#${p[0].token_ficha}`;
+  await mandarTexto(para, `¡Gracias por responder${nom ? ", " + nom : ""}! Este es tu enlace para terminar tu ficha en Ferrepega, toma dos minutos: ${enlace}`);
+  return true;
+}
+
+async function mandarTexto(para: string, texto: string) {
+  const r = await fetch(`${graph()}/${numeroId()}/messages`, {
+    method: "POST",
+    headers: { ...authApi(), "Content-Type": "application/json" },
+    body: JSON.stringify({ messaging_product: "whatsapp", to: para, type: "text", text: { body: texto, preview_url: true } }),
+  });
+  if (!r.ok) console.error("Mandar texto", r.status, await r.text());
+}
+
 async function responder(para: string, texto: string) {
   if (env("RESPONDER") !== "si" || !tokenApi() || !numeroId()) return;
   const r = await fetch(`${graph()}/${numeroId()}/messages`, {
@@ -249,7 +280,8 @@ async function atender(msg: any) {
   await sb(`/rest/v1/whatsapp_entrantes?id=eq.${encodeURIComponent(msg.id)}`, {
     method: "PATCH", headers: { Prefer: "return=minimal" }, body: JSON.stringify({ datos, cv_guardado: cv }),
   });
-  if (Object.keys(datos).length || cv) {
+  const enlace = await enviarEnlace(waId, postulantes);
+  if (!enlace && (Object.keys(datos).length || cv)) {
     await responder(waId, `Gracias ${p.nombre.split(" ")[0]}, lo anotamos en tu ficha de Ferrepega.`);
   }
 }

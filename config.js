@@ -54,7 +54,9 @@ window.SITIO = {
     personalTitulo: "Cuéntanos qué cargo necesitas",
     personalBajada: "Te llamamos para conocer el puesto y te presentamos candidatos del rubro.",
     consentimiento:
-      "Autorizo a Ferrepega a guardar mis datos y compartirlos solo con ferreterías que busquen personal. Puedo pedir que los borren cuando quiera.",
+      "Autorizo a Ferrepega a guardar mis datos, mi currículum y mi audio, y a mostrarlos solo a ferreterías registradas que buscan personal. Puedo pedir que los borren cuando quiera escribiendo BORRAR al WhatsApp de Ferrepega, +56 9 5528 4862.",
+    consentimientoFerreteria:
+      "Autorizo a Ferrepega a guardar los datos de esta solicitud y a usarlos para presentarme candidatos y contactarme. Puedo pedir que los borren cuando quiera escribiendo BORRAR al WhatsApp de Ferrepega, +56 9 5528 4862.",
     // POR CONFIRMAR con JOSE: responsable, correo de contacto y plazo de guarda.
     detalleDatos:
       "Responsable de tus datos: Ferrepega. Para verlos, corregirlos o borrarlos escribe BORRAR a nuestro WhatsApp. Los guardamos hasta 12 meses.",

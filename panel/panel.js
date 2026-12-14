@@ -256,9 +256,18 @@
   var TEXTO_PIDE_FICHA = "Hola, gracias por inscribirte en Ferrepega. Tu ficha está incompleta y, si la completas, " +
     "podemos encontrarte mejores ferreterías que calcen contigo. Respóndeme este mensaje y te mando tu enlace para terminarla.";
   function textoEnlace(p) {
+    if (!faltanDatos(p).length) {
+      return "¡Gracias por responder, " + primerNombre(p.nombre) + "! Este es tu enlace para confirmar tu autorización en Ferrepega, " +
+        "toma un minuto: " + enlaceFicha(p);
+    }
     return "¡Gracias por responder, " + primerNombre(p.nombre) + "! Este es tu enlace para terminar tu ficha en Ferrepega, " +
       "toma dos minutos: " + enlaceFicha(p);
   }
+  // Consentimiento (JOSE, 14 dic 2026: "para todos los inscritos"). Falta si aceptó otro texto o ninguno.
+  var TEXTO_PIDE_CONSENTIMIENTO = "Hola, gracias por inscribirte en Ferrepega. Para mostrar tu postulación a las ferreterías " +
+    "necesitamos que confirmes tu autorización. Respóndeme este mensaje y te mando tu enlace, toma un minuto.";
+  function sinConsentimiento(p) { return !p.consentimiento_fecha || p.consentimiento_texto !== (S.textos || {}).consentimiento; }
+  function solSinConsentimiento(s) { return !s.consentimiento_fecha || !s.consentimiento_texto; }
   function primerNombre(n) {
     var x = String(n || "").trim().split(/\s+/)[0] || "";
     return x ? x.charAt(0).toLocaleUpperCase("es-CL") + x.slice(1).toLocaleLowerCase("es-CL") : "";
@@ -574,7 +583,7 @@
 
   // ---------- Pintar postulaciones ----------
   // Fichas incompletas (JOSE, 14 dic 2026): las que no están descartadas y les falta algún dato.
-  function incompleta(p) { return p.estado !== "descartado" && faltanDatos(p).length > 0; }
+  function incompleta(p) { return p.estado !== "descartado" && (faltanDatos(p).length > 0 || sinConsentimiento(p)); }
   function pintarEstadosPost() {
     var cont = $("#post-estados");
     botonesEstado(cont, ESTADOS_POST, datos.post, filtro.post, pintarPost);
@@ -620,10 +629,12 @@
     // Ficha incompleta (JOSE, 14 dic 2026): primero un WhatsApp sin enlace que invita a responder.
     // Cuando la persona responde, "Enviar enlace" manda su enlace personal (gratis, desde la app).
     var falta = faltanDatos(p);
-    var pideFicha = falta.length && p.token_ficha && p.estado !== "descartado";
+    var sinConsent = sinConsentimiento(p);
+    var pideFicha = (falta.length || sinConsent) && p.token_ficha && p.estado !== "descartado";
     if (pideFicha) {
-      saludo = TEXTO_PIDE_FICHA;
-      meta.appendChild(el("span", {}, [el("strong", { texto: "Ficha incompleta" })]));
+      saludo = falta.length ? TEXTO_PIDE_FICHA : TEXTO_PIDE_CONSENTIMIENTO;
+      if (falta.length) meta.appendChild(el("span", {}, [el("strong", { texto: "Ficha incompleta" })]));
+      if (sinConsent) meta.appendChild(el("span", {}, [el("strong", { texto: "Falta consentimiento" })]));
       // Enlace ya enviado (por la respuesta automática o por el botón): JOSE no lo vuelve a mandar.
       if (p.enlace_ficha_enviado) meta.appendChild(el("span", { clase: "pn-enviado", texto: "Enlace enviado " + fecha(p.enlace_ficha_enviado) }));
     } else if (p.ficha_completada) {
@@ -700,21 +711,37 @@
           el("span", { texto: s.comuna }),
           el("span", { texto: "Contacto: " + s.contacto }),
           el("span", { texto: fecha(s.creado) }),
-        ]),
+        ].concat(solSinConsentimiento(s) ? [el("span", {}, [el("strong", { texto: "Falta consentimiento" })])] : [])),
       ]),
       selectorEstado(ESTADOS_SOL, s, "solicitudes_ferreterias", li),
     ]));
     if (s.detalles) li.appendChild(el("p", { texto: s.detalles }));
     var saludo = "Hola " + s.contacto.split(" ")[0] + ", te escribo de Ferrepega por tu solicitud de " + s.cargo + ".";
+    var sinC = solSinConsentimiento(s);
+    if (sinC) saludo += " Para seguir buscándote candidatos necesitamos tu autorización: " + (S.textos || {}).consentimientoFerreteria +
+      " ¿Nos autorizas? Responde SÍ.";
     var bc = el("button", { type: "button", clase: "pn-boton", texto: "Ver postulantes que calzan (" + calzan + ")" });
     bc.addEventListener("click", function () { mostrarCruce(s); });
     li.appendChild(el("div", { clase: "pn-botones" }, [
       el("a", { clase: "pn-boton es-wa", href: waLink(s.telefono, saludo), target: "_blank", rel: "noopener", texto: "WhatsApp" }),
       el("a", { clase: "pn-boton", href: "tel:" + s.telefono, texto: "Llamar " + telVisible(s.telefono) }),
       bc,
-    ]));
+    ].concat(sinC ? [botonAutorizo(s)] : [])));
     li.appendChild(cajaNotas(s, "solicitudes_ferreterias", "ns-"));
     return li;
+  }
+
+  // La ferretería respondió SÍ por WhatsApp: JOSE lo registra con fecha.
+  function botonAutorizo(s) {
+    var b = el("button", { type: "button", clase: "pn-boton", texto: "Autorizó por WhatsApp" });
+    b.addEventListener("click", function () {
+      if (!confirm("¿" + s.ferreteria + " respondió que autoriza? Queda registrado con la fecha de hoy.")) return;
+      guardar("solicitudes_ferreterias", s, {
+        consentimiento_texto: (S.textos || {}).consentimientoFerreteria + " (aceptado por WhatsApp)",
+        consentimiento_fecha: new Date().toISOString(),
+      }).then(function () { pintarSol(); });
+    });
+    return b;
   }
 
   function pintar() { pintarPost(); pintarSol(); }

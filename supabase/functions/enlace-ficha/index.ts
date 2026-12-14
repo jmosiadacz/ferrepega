@@ -60,7 +60,7 @@ Deno.serve(async (req) => {
   if (!token) return nada("sin enlace");
   const f = await sb("/rest/v1/rpc/ficha_pendiente", { method: "POST", body: JSON.stringify({ p_token: token }) });
   const fp = f.ok ? await f.json() : null;
-  if (!fp?.falta?.length) return nada("ficha completa");
+  if (!fp?.falta?.length && !fp?.pide_consentimiento) return nada("ficha completa y con consentimiento");
 
   // Reserva antes de devolver el texto: si llegan dos mensajes seguidos, solo uno lo manda.
   const res = await sb(

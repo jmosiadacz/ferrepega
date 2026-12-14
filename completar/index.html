@@ -14,8 +14,8 @@
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&display=swap">
   <link rel="stylesheet" href="/styles.css?v=20261214">
   <link rel="stylesheet" href="completar.css?v=20261214">
-  <script src="/config.js?v=20261214"></script>
-  <script src="completar.js?v=20261214" defer></script>
+  <script src="/config.js?v=20261214b"></script>
+  <script src="completar.js?v=20261214b" defer></script>
 </head>
 <body>
   <main class="cf">
@@ -104,6 +104,10 @@
         </div>
 
         <p class="nota">Puedes dejar en blanco lo que no tengas y completarlo después con este mismo enlace.</p>
+        <label class="consentimiento" id="cf-consent" hidden>
+          <input type="checkbox" name="consentimiento">
+          <span id="cf-consent-txt"></span>
+        </label>
         <p class="error" role="alert" hidden></p>
         <button class="btn btn-enviar" type="submit">Guardar mis datos</button>
       </div>

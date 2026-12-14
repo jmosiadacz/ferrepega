@@ -64,16 +64,24 @@ document.addEventListener("DOMContentLoaded", function () {
 
   var f = $("#cf-form");
   var falta = [];
+  var pide = false;
 
   rpc("ficha_pendiente", { p_token: token })
     .then(function (d) {
       if (!d) return mostrar("#cf-invalido");
       falta = d.falta || [];
-      if (!falta.length) { $("#cf-lista-t").textContent = "Tu ficha ya está completa, " + d.nombre; return mostrar("#cf-lista"); }
+      pide = !!d.pide_consentimiento;
+      if (!falta.length && !pide) { $("#cf-lista-t").textContent = "Tu ficha ya está completa, " + d.nombre; return mostrar("#cf-lista"); }
       $("#cf-titulo").textContent = "Ficha de " + d.nombre;
-      $("#cf-intro").textContent = "Hola " + d.nombre + ", para mostrar tu postulación a " + String(d.cargo || "").toLowerCase() +
-        " a las ferreterías nos faltan " + (falta.length === 1 ? "este dato." : "estos datos.");
+      $("#cf-intro").textContent = falta.length
+        ? "Hola " + d.nombre + ", para mostrar tu postulación a " + String(d.cargo || "").toLowerCase() +
+          " a las ferreterías nos faltan " + (falta.length === 1 ? "este dato." : "estos datos.")
+        : "Hola " + d.nombre + ", tu ficha está completa. Solo falta que confirmes tu autorización para mostrarla a las ferreterías.";
       f.querySelectorAll("[data-campo]").forEach(function (c) { c.hidden = falta.indexOf(c.dataset.campo) < 0; });
+      // Consentimiento vigente (JOSE, 14 dic 2026): se pide a quien postuló con el texto anterior.
+      $("#cf-consent").hidden = !pide;
+      $("#cf-consent-txt").textContent = d.consentimiento || (S.textos || {}).consentimiento || "";
+      f.querySelector(".nota").hidden = !falta.length;
       mostrar("#cf-form");
       var primero = f.querySelector("[data-campo]:not([hidden]) input:not([type=file]), [data-campo]:not([hidden]) select");
       if (primero) primero.focus();
@@ -210,7 +218,11 @@ document.addEventListener("DOMContentLoaded", function () {
     if (grab) return error("Detén la grabación del audio antes de guardar.");
     var conAudio = falta.indexOf("audio") >= 0 && audio.blob;
 
-    if (!Object.keys(datos).length && !cv && !conAudio) return error("Responde al menos una pregunta antes de guardar.");
+    if (pide && !f.consentimiento.checked) { f.consentimiento.focus(); return error("Para guardar necesitamos que marques la autorización."); }
+    if (pide) datos.consentimiento = "si";
+    if (falta.length && !Object.keys(datos).filter(function (k) { return k !== "consentimiento"; }).length && !cv && !conAudio) {
+      return error("Responde al menos una pregunta antes de guardar.");
+    }
 
     var boton = f.querySelector("button[type=submit]");
     boton.disabled = true; boton.textContent = cv || conAudio ? "Subiendo archivos…" : "Guardando…";

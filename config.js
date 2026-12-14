@@ -61,6 +61,13 @@ window.SITIO = {
     graciasPostulante:
       "Quedaste inscrito. Si una ferretería busca a alguien como tú, te escribimos por WhatsApp.",
     graciasFerreteria: "Recibimos tu solicitud. Te llamamos para conocer el cargo.",
+    // Cobro a ferreterías (JOSE, 13 dic 2026). Se muestra en el formulario "Busco personal".
+    cobroTitulo: "¿Cuánto cuesta?",
+    cobroFerreteria:
+      "Inscribirse y recibir candidatos no tiene costo. Solo si contratas a una persona que te presentamos, pagas una vez el 10 % del sueldo acordado, más IVA.",
+    // Beneficio de lanzamiento elegido por JOSE el 13 dic 2026 (en vez de un descuento).
+    descuentoLanzamiento:
+      "Las 20 primeras ferreterías inscritas tienen reemplazo garantizado en su primera contratación: si esa persona se va en los primeros 60 días, te buscamos otra sin volver a cobrarte.",
   },
 
   // Comunas sugeridas en el formulario (se puede escribir cualquier otra).

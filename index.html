@@ -25,9 +25,9 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&display=swap">
-  <link rel="stylesheet" href="styles.css?v=20261213">
-  <script src="config.js?v=20261213"></script>
-  <script src="app.js?v=20261213" defer></script>
+  <link rel="stylesheet" href="styles.css?v=20261214">
+  <script src="config.js?v=20261214"></script>
+  <script src="app.js?v=20261214" defer></script>
 </head>
 <body>
   <header class="barra">
@@ -339,6 +339,12 @@
               <textarea id="s-detalles" name="detalles" rows="4" maxlength="1500" placeholder="Horario, sueldo ofrecido, licencia requerida, para cuándo lo necesitas…"></textarea>
             </div>
             <div class="trampa" aria-hidden="true"><label>Sitio web <input name="sitio" tabindex="-1" autocomplete="off"></label></div>
+
+            <div class="cobro">
+              <p class="cobro-t" data-t="textos.cobroTitulo">¿Cuánto cuesta?</p>
+              <p data-t="textos.cobroFerreteria"></p>
+              <p class="cobro-desc" data-t="textos.descuentoLanzamiento"></p>
+            </div>
 
             <p class="error" role="alert" hidden></p>
             <button class="btn btn-enviar" type="submit">Enviar solicitud</button>

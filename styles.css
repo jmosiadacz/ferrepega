@@ -342,3 +342,9 @@ input[aria-invalid="true"], select[aria-invalid="true"] { border-color: var(--er
 .mas-datos summary { cursor: pointer; padding: 14px 0; font-weight: 800; }
 .mas-datos[open] { padding-bottom: 18px; }
 .mas-datos[open] > * + * { margin-top: 16px; }
+
+/* Cobro a ferreterías en "Busco personal" (13 dic 2026) */
+.cobro { border: 2px solid var(--tinta); border-radius: 10px; padding: 14px 16px; background: var(--fondo-2); display: grid; gap: 6px; }
+.cobro p { margin: 0; }
+.cobro-t { font-weight: 800; }
+.cobro-desc { font-weight: 700; color: var(--tinta); border-top: 1px dashed var(--borde); padding-top: 8px; }

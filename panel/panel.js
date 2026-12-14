@@ -276,6 +276,8 @@
       !chofer && vacio(p.productos) && "productos que conoces",
       vacio(p.disponibilidad) && "desde cuándo puedes empezar",
       p.sueldo_esperado == null && "sueldo esperado",
+      vacio(p.cv_path) && "currículum",
+      vacio(p.audio_path) && "audio",
     ].filter(Boolean);
   }
   function pesos(n) { return n == null ? "" : "$" + Number(n).toLocaleString("es-CL"); }

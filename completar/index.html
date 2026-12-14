@@ -12,10 +12,10 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&display=swap">
-  <link rel="stylesheet" href="/styles.css?v=20261210">
-  <link rel="stylesheet" href="completar.css?v=20261212">
-  <script src="/config.js?v=20261210"></script>
-  <script src="completar.js?v=20261212" defer></script>
+  <link rel="stylesheet" href="/styles.css?v=20261214">
+  <link rel="stylesheet" href="completar.css?v=20261214">
+  <script src="/config.js?v=20261214"></script>
+  <script src="completar.js?v=20261214" defer></script>
 </head>
 <body>
   <main class="cf">
@@ -84,7 +84,26 @@
           <div class="con-prefijo"><span>$</span><input id="cf-sueldo" name="sueldo_esperado" inputmode="numeric" placeholder="650.000" maxlength="12"></div>
         </div>
 
-        <p class="nota">Puedes dejar en blanco lo que no sepas. Si tienes currículum en PDF, mándalo a nuestro WhatsApp.</p>
+        <div class="campo campo-audio" data-campo="audio" hidden>
+          <span class="etiqueta" id="cf-audio-l">Audio de presentación <span class="opcional">(máx. 1 minuto)</span></span>
+          <p class="ayuda" id="cf-audio-ayuda">Cuéntanos con tu voz qué has hecho y por qué quieres trabajar en ferretería. Las ferreterías lo escuchan antes de llamarte. Puedes grabarlo aquí o subir una nota de voz.</p>
+          <div class="audio-ctrl" id="cf-audio-ctrl" role="group" aria-labelledby="cf-audio-l" aria-describedby="cf-audio-ayuda">
+            <button type="button" class="btn-audio" id="cf-grabar"><span class="punto-rec" aria-hidden="true"></span><span id="cf-grabar-txt">Grabar audio</span></button>
+            <span class="audio-tiempo" id="cf-audio-tiempo" aria-live="polite" hidden>0:00 / 1:00</span>
+            <label class="btn-audio btn-audio-sec" for="cf-audio-arch">Subir audio</label>
+            <input id="cf-audio-arch" type="file" accept="audio/*,.opus,.m4a,.mp3,.ogg,.wav,.aac,.webm" class="solo-lector">
+          </div>
+          <div class="audio-listo" id="cf-audio-listo" hidden>
+            <audio id="cf-audio-prev" controls preload="metadata"></audio>
+            <button type="button" class="btn-link" id="cf-audio-borrar">Borrar audio</button>
+          </div>
+        </div>
+        <div class="campo" data-campo="cv" hidden>
+          <label for="cf-cv">Currículum en PDF <span class="opcional">(máx. 5 MB)</span></label>
+          <input id="cf-cv" name="cv" type="file" accept="application/pdf,.pdf">
+        </div>
+
+        <p class="nota">Puedes dejar en blanco lo que no tengas y completarlo después con este mismo enlace.</p>
         <p class="error" role="alert" hidden></p>
         <button class="btn btn-enviar" type="submit">Guardar mis datos</button>
       </div>

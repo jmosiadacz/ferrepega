@@ -6,3 +6,6 @@ verify_jwt = false
 
 [functions.aviso-fichas]
 verify_jwt = false
+
+[functions.enlace-ficha]
+verify_jwt = false

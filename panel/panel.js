@@ -232,7 +232,22 @@
       d.toLocaleTimeString("es-CL", { hour: "2-digit", minute: "2-digit" });
   }
   function telVisible(t) { var n = String(t || "").replace(/^\+56/, ""); return "+56 " + n.slice(0, 1) + " " + n.slice(1, 5) + " " + n.slice(5); }
-  function waLink(tel, texto) { return "https://wa.me/" + String(tel).replace(/\D/g, "") + "?text=" + encodeURIComponent(texto); }
+  // WhatsApp (JOSE, 14 dic 2026): en el computador todos los botones usan una sola pestaña de WhatsApp Web
+  // ("ferrepega_wa"), así va enviando en la misma sesión. En el celular abre la app con wa.me.
+  var ES_CELULAR = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
+  function waUrl(n, texto) {
+    n = String(n || "").replace(/\D/g, "");
+    if (ES_CELULAR) return "https://wa.me/" + n + "?text=" + encodeURIComponent(texto);
+    return "https://web.whatsapp.com/send?" + (n ? "phone=" + n + "&" : "") + "text=" + encodeURIComponent(texto);
+  }
+  function waLink(tel, texto) { return waUrl(tel, texto); }
+  document.addEventListener("click", function (e) {
+    var a = e.target.closest && e.target.closest("a.es-wa");
+    if (!a || ES_CELULAR || e.ctrlKey || e.metaKey || e.shiftKey || e.button !== 0) return;
+    if (a.href.indexOf("https://web.whatsapp.com/") !== 0) return;
+    var w = window.open(a.href, "ferrepega_wa");
+    if (w) { e.preventDefault(); try { w.focus(); } catch (er) { /* otra pestaña */ } }
+  });
   var TEXTO_PIDE_FICHA = "Hola, gracias por inscribirte en Ferrepega. Tu ficha está incompleta y, si la completas, " +
     "podemos encontrarte mejores ferreterías que calcen contigo. Respóndeme este mensaje y te mando tu enlace para terminarla.";
   function textoEnlace(p) {
@@ -508,7 +523,7 @@
       var texto = textoWhatsApp(p);
       var n = String(tel.value).replace(/\D/g, "");
       if (n.length === 9) n = "56" + n;
-      bWa.href = "https://wa.me/" + (n.length >= 11 ? n : "") + "?text=" + encodeURIComponent(texto);
+      bWa.href = waUrl(n.length >= 11 ? n : "", texto);
       bCopiar.dataset.texto = texto;
     }
     tel.addEventListener("input", actualizar);

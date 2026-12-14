@@ -89,3 +89,14 @@ Ojo: registrar el número directo en la API lo saca de la app WhatsApp Business 
 la app hay que conectarlo en modo coexistencia, que Meta solo ofrece a través de un proveedor o socio.
 
 Pruebas del lector de respuestas: `node --experimental-strip-types --test supabase/functions/whatsapp-respuestas/extraer.test.ts`
+
+## Aviso automático a fichas incompletas por WhatsApp (14 dic 2026, armado y apagado)
+
+- **Envío:** `supabase/functions/aviso-fichas`. Cada 30 minutos (pg_cron, `supabase/manual/programar_aviso_fichas.sql`) manda UNA vez la plantilla
+  `completar_ficha_postulante` por Kapso a quien quedó con la ficha incompleta, con su enlace `/completar/#<token>`.
+  Marca `aviso_ficha_enviado` (migración `20261214030000_aviso_ficha.sql`) para no repetir. Solo de 9:00 a 21:00 y solo si la plantilla está aprobada.
+- **Respuestas:** `whatsapp-respuestas` con `PROVEEDOR=kapso`, recibiendo el webhook tipo "meta" que Kapso reenvía del número.
+
+Para encender, con el sí de JOSE: publicar el sitio (sin eso el enlace no abre), aplicar la migración, cargar los secrets
+(`KAPSO_API_KEY`, `KAPSO_PHONE_NUMBER_ID`, `KAPSO_WABA_ID`, `KAPSO_WEBHOOK_SECRET`, `PROVEEDOR=kapso`), desplegar las dos funciones,
+crear el webhook en Kapso, correr el SQL de pg_cron y poner `ACTIVO=si` en cada función.

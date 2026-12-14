@@ -3,3 +3,6 @@ verify_jwt = false
 
 [functions.whatsapp-respuestas]
 verify_jwt = false
+
+[functions.aviso-fichas]
+verify_jwt = false

@@ -10,8 +10,12 @@
 // No responde nada al postulante salvo que RESPONDER sea "si".
 //
 // Secrets (Supabase > Edge Functions > Secrets):
+//   PROVEEDOR          "kapso" si el número está conectado por Kapso (así está desde el 13 dic 2026).
+//   KAPSO_WEBHOOK_SECRET  secret_key del webhook tipo "meta" creado en Kapso para este número.
+//   KAPSO_API_KEY      clave de la API de Kapso (bajar PDF y, si se activa, responder).
+//   KAPSO_PHONE_NUMBER_ID  id del número en Kapso/Meta (solo para responder).
 //   ACTIVO             "si" para que procese. Cualquier otro valor = recibe y no hace nada.
-//   META_APP_SECRET    secreto de la app de Meta, para validar la firma de cada aviso.
+//   META_APP_SECRET    (sin Kapso) secreto de la app de Meta, para validar la firma de cada aviso.
 //   WA_VERIFY_TOKEN    texto al azar que se pega en Meta al registrar el webhook.
 //   WA_TOKEN           token de la API de WhatsApp (para bajar PDF y, si se activa, responder).
 //   WA_PHONE_NUMBER_ID id del número (solo para responder).
@@ -24,7 +28,15 @@ import Anthropic from "npm:@anthropic-ai/sdk";
 import { type Campo, type Datos, ORDEN, extraerSimple } from "./extraer.ts";
 
 const env = (k: string) => Deno.env.get(k) ?? "";
-const graph = () => `https://graph.facebook.com/${env("GRAPH_VERSION") || "v23.0"}`;
+// PROVEEDOR=kapso: el número está conectado por Kapso (coexistencia) y Kapso reenvía los avisos de Meta.
+const kapso = () => env("PROVEEDOR") === "kapso";
+const graph = () => kapso()
+  ? `https://api.kapso.ai/meta/whatsapp/${env("GRAPH_VERSION") || "v24.0"}`
+  : `https://graph.facebook.com/${env("GRAPH_VERSION") || "v23.0"}`;
+const authApi = (): Record<string, string> =>
+  kapso() ? { "X-API-Key": env("KAPSO_API_KEY") } : { Authorization: `Bearer ${env("WA_TOKEN")}` };
+const tokenApi = () => (kapso() ? env("KAPSO_API_KEY") : env("WA_TOKEN"));
+const numeroId = () => (kapso() ? env("KAPSO_PHONE_NUMBER_ID") : env("WA_PHONE_NUMBER_ID"));
 
 const sb = (ruta: string, init: RequestInit = {}) =>
   fetch(`${env("SUPABASE_URL")}${ruta}`, {
@@ -44,13 +56,18 @@ type Postulante = {
 
 // ---------- Firma de Meta ----------
 async function firmaValida(req: Request, cuerpo: string): Promise<boolean> {
-  const firma = req.headers.get("x-hub-signature-256") ?? "";
-  if (!env("META_APP_SECRET") || !firma.startsWith("sha256=")) return false;
+  // Meta: X-Hub-Signature-256 = "sha256=<hex>" con el secreto de la app.
+  // Kapso (webhook tipo "meta"): X-Webhook-Signature = "<hex>" con el secret_key del webhook.
+  const secreto = kapso() ? env("KAPSO_WEBHOOK_SECRET") : env("META_APP_SECRET");
+  const firma = kapso()
+    ? req.headers.get("x-webhook-signature") ?? ""
+    : req.headers.get("x-hub-signature-256") ?? "";
+  if (!secreto || !firma || (!kapso() && !firma.startsWith("sha256="))) return false;
   const clave = await crypto.subtle.importKey(
-    "raw", new TextEncoder().encode(env("META_APP_SECRET")), { name: "HMAC", hash: "SHA-256" }, false, ["sign"],
+    "raw", new TextEncoder().encode(secreto), { name: "HMAC", hash: "SHA-256" }, false, ["sign"],
   );
   const mac = new Uint8Array(await crypto.subtle.sign("HMAC", clave, new TextEncoder().encode(cuerpo)));
-  const esperado = "sha256=" + [...mac].map((b) => b.toString(16).padStart(2, "0")).join("");
+  const esperado = (kapso() ? "" : "sha256=") + [...mac].map((b) => b.toString(16).padStart(2, "0")).join("");
   if (esperado.length !== firma.length) return false;
   let dif = 0;
   for (let i = 0; i < firma.length; i++) dif |= esperado.charCodeAt(i) ^ firma.charCodeAt(i);
@@ -158,8 +175,8 @@ async function extraerConClaude(texto: string, falta: Campo[]): Promise<Datos | 
 
 // ---------- WhatsApp ----------
 async function bajarPdf(id: string): Promise<Uint8Array | null> {
-  if (!env("WA_TOKEN")) return null;
-  const auth = { Authorization: `Bearer ${env("WA_TOKEN")}` };
+  if (!tokenApi()) return null;
+  const auth = authApi();
   const info = await fetch(`${graph()}/${id}`, { headers: auth });
   if (!info.ok) return null;
   const { url, mime_type } = await info.json();
@@ -187,10 +204,10 @@ async function guardarCv(p: Postulante[], mediaId: string) {
 }
 
 async function responder(para: string, texto: string) {
-  if (env("RESPONDER") !== "si" || !env("WA_TOKEN") || !env("WA_PHONE_NUMBER_ID")) return;
-  const r = await fetch(`${graph()}/${env("WA_PHONE_NUMBER_ID")}/messages`, {
+  if (env("RESPONDER") !== "si" || !tokenApi() || !numeroId()) return;
+  const r = await fetch(`${graph()}/${numeroId()}/messages`, {
     method: "POST",
-    headers: { Authorization: `Bearer ${env("WA_TOKEN")}`, "Content-Type": "application/json" },
+    headers: { ...authApi(), "Content-Type": "application/json" },
     body: JSON.stringify({ messaging_product: "whatsapp", to: para, type: "text", text: { body: texto, preview_url: false } }),
   });
   if (!r.ok) console.error("Responder", r.status, await r.text());

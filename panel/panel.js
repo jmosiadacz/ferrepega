@@ -232,21 +232,26 @@
       d.toLocaleTimeString("es-CL", { hour: "2-digit", minute: "2-digit" });
   }
   function telVisible(t) { var n = String(t || "").replace(/^\+56/, ""); return "+56 " + n.slice(0, 1) + " " + n.slice(1, 5) + " " + n.slice(5); }
-  // WhatsApp (JOSE, 14 dic 2026): en el computador todos los botones usan una sola pestaña de WhatsApp Web
-  // ("ferrepega_wa"), así va enviando en la misma sesión. En el celular abre la app con wa.me.
+  // WhatsApp (JOSE, 14 dic 2026). WhatsApp Web no deja que otra página reutilice su pestaña
+  // (su política de ventanas corta el vínculo), así que cada clic abre una pestaña nueva.
+  // Para trabajar en una sola ventana: "App de WhatsApp del computador" abre WhatsApp Desktop con whatsapp://.
+  // La elección queda guardada en este navegador. En el celular siempre abre la app con wa.me.
   var ES_CELULAR = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
+  function modoWa() { try { return localStorage.getItem("ferrepega_wa") === "app" ? "app" : "web"; } catch (e) { return "web"; } }
   function waUrl(n, texto) {
     n = String(n || "").replace(/\D/g, "");
-    if (ES_CELULAR) return "https://wa.me/" + n + "?text=" + encodeURIComponent(texto);
-    return "https://web.whatsapp.com/send?" + (n ? "phone=" + n + "&" : "") + "text=" + encodeURIComponent(texto);
+    var t = encodeURIComponent(texto);
+    if (ES_CELULAR) return "https://wa.me/" + n + "?text=" + t;
+    if (modoWa() === "app") return "whatsapp://send?" + (n ? "phone=" + n + "&" : "") + "text=" + t;
+    return "https://web.whatsapp.com/send?" + (n ? "phone=" + n + "&" : "") + "text=" + t;
   }
   function waLink(tel, texto) { return waUrl(tel, texto); }
+  // El enlace whatsapp:// lo abre la app instalada; sin esto el navegador dejaría una pestaña en blanco.
   document.addEventListener("click", function (e) {
     var a = e.target.closest && e.target.closest("a.es-wa");
-    if (!a || ES_CELULAR || e.ctrlKey || e.metaKey || e.shiftKey || e.button !== 0) return;
-    if (a.href.indexOf("https://web.whatsapp.com/") !== 0) return;
-    var w = window.open(a.href, "ferrepega_wa");
-    if (w) { e.preventDefault(); try { w.focus(); } catch (er) { /* otra pestaña */ } }
+    if (!a || a.href.indexOf("whatsapp://") !== 0) return;
+    e.preventDefault();
+    window.location.href = a.href;
   });
   var TEXTO_PIDE_FICHA = "Hola, gracias por inscribirte en Ferrepega. Tu ficha está incompleta y, si la completas, " +
     "podemos encontrarte mejores ferreterías que calcen contigo. Respóndeme este mensaje y te mando tu enlace para terminarla.";
@@ -309,6 +314,13 @@
   }
   $("#fp-cargo").addEventListener("change", function () { filtro.post.cargo = this.value; quitarCruce(); pintarPost(); });
   $("#fp-comuna").addEventListener("change", function () { filtro.post.comuna = this.value; quitarCruce(); pintarPost(); });
+  if (ES_CELULAR) $(".campo-wa").hidden = true;
+  $("#fp-wa").value = modoWa();
+  $("#fp-wa").addEventListener("change", function () {
+    try { localStorage.setItem("ferrepega_wa", this.value); } catch (e) { /* sin almacenamiento */ }
+    pintarPost(); if (typeof pintarSol === "function") pintarSol();
+    toast(this.value === "app" ? "WhatsApp se abrirá en la app del computador" : "WhatsApp se abrirá en WhatsApp Web");
+  });
   $("#fp-buscar").addEventListener("input", function () { filtro.post.texto = normal(this.value); pintarPost(); });
 
   function botonesEstado(cont, estados, lista, f, repintar) {

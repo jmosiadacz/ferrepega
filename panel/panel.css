@@ -114,3 +114,5 @@
 /* Filtro "Ficha incompleta" (14 dic 2026) */
 .pn-estados button.es-incompleta { border-style: dashed; }
 .pn-enviado { color: var(--wa); font-weight: 700; }
+
+.campo-wa select { min-width: 14rem; }

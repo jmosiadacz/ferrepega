@@ -113,3 +113,4 @@
 .pn-boton.es-principal { background: var(--tinta); color: var(--superficie); }
 /* Filtro "Ficha incompleta" (14 dic 2026) */
 .pn-estados button.es-incompleta { border-style: dashed; }
+.pn-enviado { color: var(--wa); font-weight: 700; }

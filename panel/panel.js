@@ -326,6 +326,20 @@
     quitarCruce(); filtro.post.cargo = ""; $("#fp-cargo").value = ""; pintarPost();
   });
 
+  // Marca "Enlace enviado" en todas las postulaciones del mismo teléfono (la respuesta automática hace lo mismo).
+  function marcarEnlace(p) {
+    if (p.enlace_ficha_enviado) return;
+    var ahora = new Date().toISOString();
+    api("/rest/v1/postulantes?telefono=eq." + encodeURIComponent(p.telefono) + "&enlace_ficha_enviado=is.null",
+      { method: "PATCH", body: { enlace_ficha_enviado: ahora }, prefer: "return=minimal" })
+      .then(function () {
+        datos.post.forEach(function (q) { if (q.telefono === p.telefono && !q.enlace_ficha_enviado) q.enlace_ficha_enviado = ahora; });
+        toast("Marcado: enlace enviado");
+        pintarPost();
+      })
+      .catch(function (e) { toast("No se marcó el enlace: " + e.message, true); });
+  }
+
   // ---------- Guardar cambios ----------
   function guardar(tabla, fila, cambios, tarjeta) {
     return api("/rest/v1/" + tabla + "?id=eq." + encodeURIComponent(fila.id), { method: "PATCH", body: cambios, prefer: "return=minimal" })
@@ -581,6 +595,8 @@
     if (pideFicha) {
       saludo = TEXTO_PIDE_FICHA;
       meta.appendChild(el("span", {}, [el("strong", { texto: "Ficha incompleta" })]));
+      // Enlace ya enviado (por la respuesta automática o por el botón): JOSE no lo vuelve a mandar.
+      if (p.enlace_ficha_enviado) meta.appendChild(el("span", { clase: "pn-enviado", texto: "Enlace enviado " + fecha(p.enlace_ficha_enviado) }));
     } else if (p.ficha_completada) {
       meta.appendChild(el("span", { texto: "Completó su ficha " + fecha(p.ficha_completada) }));
     }
@@ -589,10 +605,13 @@
       el("a", { clase: "pn-boton", href: "tel:" + p.telefono, texto: "Llamar " + telVisible(p.telefono) }),
     ]);
     if (pideFicha) {
-      botones.insertBefore(el("a", {
+      var benl = el("a", {
         clase: "pn-boton es-wa", href: waLink(p.telefono, textoEnlace(p)), target: "_blank", rel: "noopener",
-        texto: "Enviar enlace", title: "Para cuando responda: le manda su enlace personal para completar la ficha",
-      }), botones.children[1]);
+        texto: p.enlace_ficha_enviado ? "Reenviar enlace" : "Enviar enlace",
+        title: "Para cuando responda: le manda su enlace personal para completar la ficha",
+      });
+      benl.addEventListener("click", function () { marcarEnlace(p); });
+      botones.insertBefore(benl, botones.children[1]);
     }
     if (p.correo) botones.appendChild(el("a", { clase: "pn-boton", href: "mailto:" + p.correo, texto: "Correo" }));
     if (p.audio_path) {
